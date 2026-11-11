@@ -1,0 +1,27 @@
+# Android Studio / IntelliJ (개인 IDE 설정은 공유하지 않음)
+*.iml
+/.idea/
+.kotlin/
+
+# Gradle
+.gradle
+/build
+**/build/
+
+# Local config (SDK 경로 등)
+local.properties
+
+# Android
+/captures
+.externalNativeBuild
+.cxx
+*.apk
+*.aab
+
+# Keystore
+*.jks
+*.keystore
+
+# OS
+.DS_Store
+Thumbs.db
