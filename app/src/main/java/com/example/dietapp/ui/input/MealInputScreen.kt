@@ -293,6 +293,9 @@ private fun PhotoSection(photoUri: String?, onPhotoChange: (String?) -> Unit) {
 @Composable
 private fun FoodEntrySection(state: MealInputUiState, actions: MealInputActions) {
     val density = LocalDensity.current
+    val focusManager = LocalFocusManager.current
+    // 음식을 고르거나, 섭취량 제안 칩·추가 버튼을 누르면 입력이 끝난 것이므로 포커스를 풀어 키보드를 닫는다.
+    val hideKeyboard = { focusManager.clearFocus() }
 
     // 검색 결과와 추정치는 카드 안이 아니라 입력 칸 아래에 떠 있는 팝업으로 보여준다. (FloatingPanels.kt)
     // 팝업 너비를 입력 칸에 맞추기 위해 크기를 잰다.
@@ -342,7 +345,10 @@ private fun FoodEntrySection(state: MealInputUiState, actions: MealInputActions)
                 FoodSuggestionsPopup(
                     suggestions = state.suggestions,
                     width = with(density) { searchFieldSize.width.toDp() },
-                    onSelectFood = actions.onSelectFood,
+                    onSelectFood = { food ->
+                        actions.onSelectFood(food)
+                        hideKeyboard()
+                    },
                 )
             }
         }
@@ -381,7 +387,10 @@ private fun FoodEntrySection(state: MealInputUiState, actions: MealInputActions)
                 ServingSuggestions(
                     servings = selected.servings,
                     currentGrams = state.pendingGrams,
-                    onPick = { actions.onGramsChange(state.toggleServing(it).gramsText) },
+                    onPick = {
+                        actions.onGramsChange(state.toggleServing(it).gramsText)
+                        hideKeyboard()
+                    },
                 )
             }
             Spacer(Modifier.height(8.dp))
@@ -400,12 +409,18 @@ private fun FoodEntrySection(state: MealInputUiState, actions: MealInputActions)
                         isError = state.gramsError != null,
                         supportingText = state.gramsError?.let { { Text(it) } },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { if (state.canAddItem) actions.onAddItem() }),
+                        keyboardActions = KeyboardActions(onDone = {
+                            if (state.canAddItem) actions.onAddItem()
+                            hideKeyboard()
+                        }),
                         modifier = Modifier.weight(1f).testTag("grams_input"),
                     )
                     Spacer(Modifier.width(8.dp))
                     FilledTonalButton(
-                        onClick = actions.onAddItem,
+                        onClick = {
+                            actions.onAddItem()
+                            hideKeyboard()
+                        },
                         enabled = state.canAddItem,
                         modifier = Modifier.padding(top = 8.dp).height(48.dp).testTag("add_item_button"),
                     ) { Text("추가") }
