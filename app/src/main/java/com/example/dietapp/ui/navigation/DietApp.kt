@@ -18,6 +18,32 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import com.example.dietapp.ui.components.UnderDevelopmentScreen
+import com.example.dietapp.ui.home.HomeFeature
+import com.example.dietapp.ui.home.HomeScreen
+
+/**
+ * 메인 화면에 보이는 기능 카드 목록.
+ * 팀원 화면이 완성되면 해당 카드의 inDevelopment를 false로 바꾼다.
+ */
+private val homeFeatures = listOf(
+    HomeFeature(
+        tab = AppTab.INPUT,
+        title = "식사 입력",
+        description = "먹은 음식과 섭취량을 기록하고 영양소를 바로 확인해요",
+    ),
+    HomeFeature(
+        tab = AppTab.MEALS,
+        title = "식사 목록",
+        description = "기록한 식사를 사진과 함께 날짜별로 모아 봐요",
+        inDevelopment = true,
+    ),
+    HomeFeature(
+        tab = AppTab.ANALYSIS,
+        title = "식사 분석",
+        description = "최근 1달 칼로리와 끼니별 영양 균형을 분석해요",
+        inDevelopment = true,
+    ),
+)
 
 /**
  * 앱 최상위 화면: 하단 탭 + 탭별 화면.
@@ -61,6 +87,12 @@ fun DietApp(
 
         tabStateHolder.SaveableStateProvider(selectedTab.name) {
             when (selectedTab) {
+                AppTab.HOME -> HomeScreen(
+                    features = homeFeatures,
+                    onFeatureClick = { selectedTab = it },
+                    modifier = contentModifier,
+                )
+
                 AppTab.INPUT -> mealInputContent(contentModifier)
 
                 // TODO(@miichakamil-hash): 식사 목록 화면이 완성되면 여기에 연결한다.
