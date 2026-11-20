@@ -66,6 +66,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -132,10 +139,13 @@ fun MealInputScreen(
             }
         },
     ) { innerPadding ->
+        val focusManager = LocalFocusManager.current
         Column(
             Modifier
                 .padding(innerPadding)
                 .fillMaxSize()
+                // 빈 곳을 누르면 입력 칸 포커스를 풀어서 키보드와 검색 결과 팝업을 닫는다.
+                .pointerInput(Unit) { detectTapGestures(onTap = { focusManager.clearFocus() }) }
                 .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -282,28 +292,60 @@ private fun PhotoSection(photoUri: String?, onPhotoChange: (String?) -> Unit) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun FoodEntrySection(state: MealInputUiState, actions: MealInputActions) {
-    // 키보드가 올라와 있으면 검색 결과·섭취량 칸이 키보드 뒤에 가려지므로, 나타날 때 화면에 보이도록 스크롤한다.
-    // 키보드는 애니메이션으로 올라오므로, 키보드 높이가 바뀔 때도 다시 맞춘다.
-    val suggestionsInView = remember { BringIntoViewRequester() }
+    val density = LocalDensity.current
+
+    // 검색 결과와 추정치는 카드 안이 아니라 입력 칸 아래에 떠 있는 팝업으로 보여준다. (FloatingPanels.kt)
+    // 팝업 너비를 입력 칸에 맞추기 위해 크기를 잰다.
+    var searchFieldSize by remember { mutableStateOf(IntSize.Zero) }
+    var gramsRowSize by remember { mutableStateOf(IntSize.Zero) }
+    var searchFocused by remember { mutableStateOf(false) }
+
+    // 팝업은 화면 레이아웃 밖에 떠 있어서 키보드에 가려질 수 있다.
+    // 그래서 "입력 칸 + 팝업이 뜰 자리"만큼을 키보드 위로 보이게 스크롤한다. 키보드가 올라오는 중에도 다시 맞춘다.
+    val searchInView = remember { BringIntoViewRequester() }
     val gramsInView = remember { BringIntoViewRequester() }
-    val imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)
-    LaunchedEffect(state.suggestions, imeBottom) {
-        if (state.suggestions.isNotEmpty()) suggestionsInView.bringIntoView()
+    val imeBottom = WindowInsets.ime.getBottom(density)
+    val showSuggestions = searchFocused && state.suggestions.isNotEmpty()
+    LaunchedEffect(showSuggestions, imeBottom) {
+        if (showSuggestions) {
+            val extra = with(density) { (POPUP_GAP + SUGGESTION_POPUP_MAX_HEIGHT).toPx() }
+            searchInView.bringIntoView(
+                Rect(0f, 0f, searchFieldSize.width.toFloat(), searchFieldSize.height + extra),
+            )
+        }
     }
     LaunchedEffect(state.selectedFood, state.pendingNutrition != null, imeBottom) {
-        if (state.selectedFood != null) gramsInView.bringIntoView()
+        if (state.selectedFood != null) {
+            val extra = with(density) { (POPUP_GAP + PREVIEW_POPUP_HEIGHT).toPx() }
+            gramsInView.bringIntoView(
+                Rect(0f, 0f, gramsRowSize.width.toFloat(), gramsRowSize.height + extra),
+            )
+        }
     }
 
     SectionCard(title = "음식 추가") {
-        OutlinedTextField(
-            value = state.query,
-            onValueChange = actions.onQueryChange,
-            label = { Text("음식·반찬 이름") },
-            placeholder = { Text("예: 김치찌개, 쌀밥") },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            modifier = Modifier.fillMaxWidth().testTag("food_search"),
-        )
+        Box(Modifier.bringIntoViewRequester(searchInView)) {
+            OutlinedTextField(
+                value = state.query,
+                onValueChange = actions.onQueryChange,
+                label = { Text("음식·반찬 이름") },
+                placeholder = { Text("예: 김치찌개, ㄱㅊ") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onSizeChanged { searchFieldSize = it }
+                    .onFocusChanged { searchFocused = it.isFocused }
+                    .testTag("food_search"),
+            )
+            if (showSuggestions) {
+                FoodSuggestionsPopup(
+                    suggestions = state.suggestions,
+                    width = with(density) { searchFieldSize.width.toDp() },
+                    onSelectFood = actions.onSelectFood,
+                )
+            }
+        }
         var showCatalog by rememberSaveable { mutableStateOf(false) }
         TextButton(
             onClick = { showCatalog = true },
@@ -318,18 +360,7 @@ private fun FoodEntrySection(state: MealInputUiState, actions: MealInputActions)
             )
         }
 
-        if (state.suggestions.isNotEmpty()) {
-            Spacer(Modifier.height(8.dp))
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                modifier = Modifier.fillMaxWidth().bringIntoViewRequester(suggestionsInView).testTag("food_suggestions"),
-            ) {
-                state.suggestions.forEachIndexed { i, food ->
-                    if (i > 0) HorizontalDivider()
-                    FoodSuggestionRow(food, onClick = { actions.onSelectFood(food) })
-                }
-            }
-        } else if (state.query.isNotBlank() && state.selectedFood == null) {
+        if (state.suggestions.isEmpty() && state.query.isNotBlank() && state.selectedFood == null) {
             Text(
                 "DB에 없는 음식이에요. 다른 이름으로 검색해 보세요.",
                 style = MaterialTheme.typography.bodySmall,
@@ -339,7 +370,7 @@ private fun FoodEntrySection(state: MealInputUiState, actions: MealInputActions)
         }
 
         val selected = state.selectedFood
-        if (selected != null) Column(Modifier.bringIntoViewRequester(gramsInView)) {
+        if (selected != null) Column {
             Spacer(Modifier.height(12.dp))
             Text(
                 "${selected.category} · 100g당 ${NutritionFormat.kcal(selected.kcal)}",
@@ -354,43 +385,40 @@ private fun FoodEntrySection(state: MealInputUiState, actions: MealInputActions)
                 )
             }
             Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.Top) {
-                OutlinedTextField(
-                    value = state.gramsText,
-                    onValueChange = actions.onGramsChange,
-                    label = { Text("섭취량") },
-                    suffix = { Text("g") },
-                    singleLine = true,
-                    isError = state.gramsError != null,
-                    supportingText = state.gramsError?.let { { Text(it) } },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { if (state.canAddItem) actions.onAddItem() }),
-                    modifier = Modifier.weight(1f).testTag("grams_input"),
-                )
-                Spacer(Modifier.width(8.dp))
-                FilledTonalButton(
-                    onClick = actions.onAddItem,
-                    enabled = state.canAddItem,
-                    modifier = Modifier.padding(top = 8.dp).height(48.dp).testTag("add_item_button"),
-                ) { Text("추가") }
-            }
-            state.pendingNutrition?.let { pending ->
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(MaterialTheme.colorScheme.tertiaryContainer)
-                        .padding(12.dp)
-                        .testTag("pending_preview"),
-                ) {
-                    Text(
-                        "${selected.displayName} ${NutritionFormat.grams(state.pendingGrams ?: 0.0)} → ${NutritionFormat.kcal(pending.kcal)}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+            Box(
+                Modifier
+                    .bringIntoViewRequester(gramsInView)
+                    .onSizeChanged { gramsRowSize = it },
+            ) {
+                Row(verticalAlignment = Alignment.Top) {
+                    OutlinedTextField(
+                        value = state.gramsText,
+                        onValueChange = actions.onGramsChange,
+                        label = { Text("섭취량") },
+                        suffix = { Text("g") },
+                        singleLine = true,
+                        isError = state.gramsError != null,
+                        supportingText = state.gramsError?.let { { Text(it) } },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { if (state.canAddItem) actions.onAddItem() }),
+                        modifier = Modifier.weight(1f).testTag("grams_input"),
                     )
-                    Spacer(Modifier.height(4.dp))
-                    MacroInline(pending)
+                    Spacer(Modifier.width(8.dp))
+                    FilledTonalButton(
+                        onClick = actions.onAddItem,
+                        enabled = state.canAddItem,
+                        modifier = Modifier.padding(top = 8.dp).height(48.dp).testTag("add_item_button"),
+                    ) { Text("추가") }
+                }
+                val pending = state.pendingNutrition
+                val grams = state.pendingGrams
+                if (pending != null && grams != null) {
+                    PendingPreviewPopup(
+                        food = selected,
+                        grams = grams,
+                        nutrition = pending,
+                        width = with(density) { gramsRowSize.width.toDp() },
+                    )
                 }
             }
         }

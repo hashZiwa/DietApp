@@ -81,7 +81,11 @@ class MealInputViewModel(
     }
 
     companion object {
-        const val SUGGESTION_LIMIT = 8
+        /**
+         * 검색 결과 최대 개수. 자모 검색은 자음 하나만 쳐도 결과가 많지만,
+         * 결과 목록이 높이 제한 + LazyColumn이라 화면에 보이는 줄만 그리므로 넉넉하게 둔다. (음식 DB 전체가 125개)
+         */
+        const val SUGGESTION_LIMIT = 200
 
         fun factory(foodRepository: FoodRepository): ViewModelProvider.Factory = viewModelFactory {
             initializer { MealInputViewModel(foodRepository) }

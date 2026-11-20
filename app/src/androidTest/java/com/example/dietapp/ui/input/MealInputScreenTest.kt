@@ -21,6 +21,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.dietapp.data.food.Food
 import com.example.dietapp.data.food.Serving
+import com.example.dietapp.domain.HangulSearch
 import com.example.dietapp.ui.theme.DietAppTheme
 import org.junit.Rule
 import org.junit.Test
@@ -45,7 +46,8 @@ class MealInputScreenTest {
                     state = state,
                     actions = MealInputActions(
                         onQueryChange = { q ->
-                            state = state.withQuery(q).withSuggestions(if (q.isNotBlank() && "쌀밥".contains(q)) listOf(rice) else emptyList())
+                            val matched = HangulSearch.matchRank(rice.name, q) != null
+                            state = state.withQuery(q).withSuggestions(if (matched) listOf(rice) else emptyList())
                         },
                         onSelectFood = { state = state.selectFood(it) },
                         onGramsChange = { state = state.withGramsText(it) },
@@ -66,7 +68,8 @@ class MealInputScreenTest {
     fun 음식을_고르고_섭취량을_입력하면_영양소_미리보기가_보인다() {
         setStatefulContent()
 
-        composeRule.onNodeWithTag("food_search").performTextInput("쌀")
+        // 자음 하나만 입력해도 자모 검색으로 "쌀밥"이 떠 있는 검색 결과 팝업에 나온다.
+        composeRule.onNodeWithTag("food_search").performTextInput("ㅆ")
         // 키보드가 올라와 있어도 검색 결과가 화면에 보여야 누를 수 있다. (키보드 애니메이션을 기다림)
         waitUntilDisplayed("food_suggestions")
         composeRule.onNodeWithText("쌀밥").performClick()
@@ -74,10 +77,8 @@ class MealInputScreenTest {
 
         composeRule.onNodeWithTag("grams_input").performTextInput("210")
 
-        // 166kcal/100g × 210g = 348.6 → 349 kcal
-        composeRule.onNodeWithTag("pending_preview", useUnmergedTree = true)
-            .performScrollTo()
-            .assertIsDisplayed()
+        // 166kcal/100g × 210g = 348.6 → 349 kcal. 추정치는 섭취량 칸 아래 떠 있는 팝업으로 보인다.
+        waitUntilDisplayed("pending_preview")
         composeRule.onNodeWithText("349 kcal", substring = true).assertExists()
         composeRule.onNodeWithTag("add_item_button").assertIsEnabled()
     }

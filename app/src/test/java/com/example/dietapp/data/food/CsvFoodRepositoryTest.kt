@@ -53,6 +53,16 @@ class CsvFoodRepositoryTest {
     }
 
     @Test
+    fun `자음 하나만 입력해도 자모 단위로 찾고, 시작하는 음식이 먼저 온다`() = runBlocking {
+        // "ㄱ"으로 시작: 김치찌개 / 중간에 ㄱ 포함: 볶음밥_김치, 배추김치 (쌀밥에는 ㄱ이 없음)
+        assertEquals(
+            listOf("김치찌개_돼지고기", "볶음밥_김치", "배추김치"),
+            repository().search("ㄱ").map { it.name },
+        )
+        assertEquals(listOf("쌀밥"), repository().search("ㅆㅂ").map { it.name })
+    }
+
+    @Test
     fun `CSV는 처음 한 번만 읽는다`() = runBlocking {
         var opened = 0
         val repo = repository(onOpen = { opened++ })
