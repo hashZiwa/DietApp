@@ -1,0 +1,95 @@
+package com.example.dietapp.ui.input
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.example.dietapp.data.food.Food
+import com.example.dietapp.ui.theme.DietAppTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.time.LocalDateTime
+
+/** 식사 입력 화면 UI 테스트. 실제 ViewModel 대신 상태 함수로 화면을 움직인다. */
+@RunWith(AndroidJUnit4::class)
+class MealInputScreenTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val rice = Food(1, "쌀밥", "밥", 166.0, 37.33, 3.36, 0.32, "", "")
+
+    /** 화면의 동작을 [MealInputUiState] 함수에 연결해서, 실제 앱처럼 입력에 반응하게 한다. */
+    private fun setStatefulContent() {
+        composeRule.setContent {
+            var state by remember { mutableStateOf(MealInputUiState.initial(LocalDateTime.of(2026, 11, 20, 12, 30))) }
+            DietAppTheme {
+                MealInputScreen(
+                    state = state,
+                    actions = MealInputActions(
+                        onQueryChange = { q ->
+                            state = state.withQuery(q).withSuggestions(if (q.isNotBlank() && "쌀밥".contains(q)) listOf(rice) else emptyList())
+                        },
+                        onSelectFood = { state = state.selectFood(it) },
+                        onGramsChange = { state = state.withGramsText(it) },
+                        onAddItem = { state = state.addPendingItem() },
+                    ),
+                )
+            }
+        }
+    }
+
+    private fun waitUntilDisplayed(tag: String) {
+        composeRule.waitUntil(timeoutMillis = 3_000) {
+            runCatching { composeRule.onNodeWithTag(tag).assertIsDisplayed() }.isSuccess
+        }
+    }
+
+    @Test
+    fun 음식을_고르고_섭취량을_입력하면_영양소_미리보기가_보인다() {
+        setStatefulContent()
+
+        composeRule.onNodeWithTag("food_search").performTextInput("쌀")
+        // 키보드가 올라와 있어도 검색 결과가 화면에 보여야 누를 수 있다. (키보드 애니메이션을 기다림)
+        waitUntilDisplayed("food_suggestions")
+        composeRule.onNodeWithText("쌀밥").performClick()
+        composeRule.onNodeWithTag("add_item_button").assertIsNotEnabled()
+
+        composeRule.onNodeWithTag("grams_input").performTextInput("210")
+
+        // 166kcal/100g × 210g = 348.6 → 349 kcal
+        composeRule.onNodeWithTag("pending_preview", useUnmergedTree = true)
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("349 kcal", substring = true).assertExists()
+        composeRule.onNodeWithTag("add_item_button").assertIsEnabled()
+    }
+
+    @Test
+    fun 음식을_추가하면_목록과_합계에_반영된다() {
+        setStatefulContent()
+
+        composeRule.onNodeWithTag("food_search").performTextInput("쌀")
+        waitUntilDisplayed("food_suggestions")
+        composeRule.onNodeWithText("쌀밥").performClick()
+        composeRule.onNodeWithTag("grams_input").performTextInput("200")
+        composeRule.onNodeWithTag("add_item_button").performClick()
+
+        composeRule.onNodeWithTag("item_1").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("추가한 음식 1개").performScrollTo().assertIsDisplayed()
+        // 166 × 2 = 332 kcal
+        composeRule.onNodeWithTag("total_kcal").performScrollTo().assertTextContains("332 kcal")
+    }
+}

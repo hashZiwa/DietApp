@@ -1,61 +1,40 @@
 package com.example.dietapp
 
 import android.os.Bundle
-import android.util.Log
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.launch
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.activity.viewModels
+import com.example.dietapp.ui.components.NutritionFormat
+import com.example.dietapp.ui.input.MealInputRoute
+import com.example.dietapp.ui.input.MealInputViewModel
 import com.example.dietapp.ui.theme.DietAppTheme
 
 class MainActivity : ComponentActivity() {
+
+    private val mealInputViewModel: MealInputViewModel by viewModels {
+        MealInputViewModel.factory((application as DietApplication).container.foodRepository)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        logFoodDataLoaded()
         enableEdgeToEdge()
         setContent {
             DietAppTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+                // TODO: 내비게이션(목록/분석 탭)이 생기면 그 안의 입력 화면으로 옮긴다.
+                MealInputRoute(
+                    viewModel = mealInputViewModel,
+                    onSaved = { draft ->
+                        // TODO: 식사 저장소(Room)가 생기면 여기서 저장한다. 지금은 입력 결과만 확인한다.
+                        Toast.makeText(
+                            this,
+                            "${draft.mealType.label} · 음식 ${draft.items.size}개 · ${NutritionFormat.kcal(draft.totalNutrition.kcal)} (저장 기능 준비 중)",
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    },
+                )
             }
         }
-    }
-
-    /** 음식 데이터가 정상적으로 읽히는지 logcat(태그 `DietApp`)으로 확인한다. 입력 화면이 생기면 지운다. */
-    private fun logFoodDataLoaded() {
-        val repository = (application as DietApplication).container.foodRepository
-        lifecycleScope.launch {
-            runCatching { repository.getAll() }
-                .onSuccess { foods -> Log.i("DietApp", "음식 데이터 ${foods.size}개 로드됨 (첫 항목: ${foods.firstOrNull()?.displayName})") }
-                .onFailure { e -> Log.e("DietApp", "음식 데이터 로드 실패", e) }
-        }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    DietAppTheme {
-        Greeting("Android")
     }
 }

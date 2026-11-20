@@ -1,0 +1,452 @@
+package com.example.dietapp.ui.input
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.example.dietapp.data.food.Food
+import com.example.dietapp.domain.model.MealType
+import com.example.dietapp.ui.components.MacroInline
+import com.example.dietapp.ui.components.NutritionFormat
+import com.example.dietapp.ui.components.NutritionSummaryCard
+import com.example.dietapp.ui.components.rememberUriImage
+import com.example.dietapp.ui.theme.DietAppTheme
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+/** 입력 화면에서 일어나는 사용자 동작. 테스트와 Preview에서는 필요한 것만 넘기면 된다. */
+data class MealInputActions(
+    val onDateChange: (LocalDate) -> Unit = {},
+    val onTimeChange: (LocalTime) -> Unit = {},
+    val onMealTypeChange: (MealType) -> Unit = {},
+    val onPhotoChange: (String?) -> Unit = {},
+    val onQueryChange: (String) -> Unit = {},
+    val onSelectFood: (Food) -> Unit = {},
+    val onGramsChange: (String) -> Unit = {},
+    val onAddItem: () -> Unit = {},
+    val onRemoveItem: (Long) -> Unit = {},
+    val onSave: () -> Unit = {},
+)
+
+/** 상태를 받아 그리기만 하는 식사 입력 화면. ViewModel 연결은 [MealInputRoute]가 한다. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MealInputScreen(
+    state: MealInputUiState,
+    actions: MealInputActions,
+    modifier: Modifier = Modifier,
+) {
+    Scaffold(
+        modifier = modifier,
+        topBar = { CenterAlignedTopAppBar(title = { Text("식사 기록") }) },
+        bottomBar = {
+            Surface(tonalElevation = 3.dp) {
+                Button(
+                    onClick = actions.onSave,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .height(52.dp)
+                        .testTag("save_button"),
+                ) { Text("저장", style = MaterialTheme.typography.titleMedium) }
+            }
+        },
+    ) { innerPadding ->
+        Column(
+            Modifier
+                .padding(innerPadding)
+                .fillMaxSize()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            WhenSection(state, actions)
+            PhotoSection(state.photoUri, actions.onPhotoChange)
+            FoodEntrySection(state, actions)
+            AddedItemsSection(state, actions.onRemoveItem)
+            NutritionSummaryCard(
+                title = "이번 식사 영양 합계",
+                nutrition = state.totalNutrition,
+                testTagPrefix = "total",
+            )
+            Text(
+                "영양 정보 출처: 식품의약품안전처 식품영양성분 데이터베이스 (2026-08-28 기준)",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+// ---------- 1. 날짜·시간·끼니 ----------
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun WhenSection(state: MealInputUiState, actions: MealInputActions) {
+    var showDatePicker by rememberSaveable { mutableStateOf(false) }
+    var showTimePicker by rememberSaveable { mutableStateOf(false) }
+
+    SectionCard(title = "언제 먹었나요?") {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = { showDatePicker = true },
+                modifier = Modifier.weight(1.4f).testTag("date_button"),
+            ) { Text(state.date.format(DATE_FORMAT)) }
+            OutlinedButton(
+                onClick = { showTimePicker = true },
+                modifier = Modifier.weight(1f).testTag("time_button"),
+            ) { Text(state.time.format(TIME_FORMAT)) }
+        }
+        Spacer(Modifier.height(12.dp))
+        Text("끼니", style = MaterialTheme.typography.labelLarge)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            MealType.entries.forEach { type ->
+                FilterChip(
+                    selected = state.mealType == type,
+                    onClick = { actions.onMealTypeChange(type) },
+                    label = { Text(type.label) },
+                    modifier = Modifier.testTag("meal_type_${type.name}"),
+                )
+            }
+        }
+    }
+
+    if (showDatePicker) {
+        val today = LocalDate.now()
+        val pickerState = rememberDatePickerState(
+            initialSelectedDateMillis = state.date.toUtcMillis(),
+            selectableDates = object : SelectableDates {
+                // 미래 날짜의 식사는 기록할 수 없다.
+                override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= today.toUtcMillis()
+                override fun isSelectableYear(year: Int) = year <= today.year
+            },
+        )
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    pickerState.selectedDateMillis?.let { actions.onDateChange(it.toLocalDateFromUtc()) }
+                    showDatePicker = false
+                }) { Text("확인") }
+            },
+            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text("취소") } },
+        ) { DatePicker(state = pickerState) }
+    }
+
+    if (showTimePicker) {
+        val pickerState = rememberTimePickerState(
+            initialHour = state.time.hour,
+            initialMinute = state.time.minute,
+            is24Hour = false,
+        )
+        AlertDialog(
+            onDismissRequest = { showTimePicker = false },
+            title = { Text("식사 시간") },
+            text = { TimePicker(state = pickerState) },
+            confirmButton = {
+                TextButton(onClick = {
+                    actions.onTimeChange(LocalTime.of(pickerState.hour, pickerState.minute))
+                    showTimePicker = false
+                }) { Text("확인") }
+            },
+            dismissButton = { TextButton(onClick = { showTimePicker = false }) { Text("취소") } },
+        )
+    }
+}
+
+// ---------- 2. 사진 ----------
+
+@Composable
+private fun PhotoSection(photoUri: String?, onPhotoChange: (String?) -> Unit) {
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) onPhotoChange(uri.toString())
+    }
+    val pickPhoto = { launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    val image = rememberUriImage(photoUri)
+
+    SectionCard(title = "음식 사진") {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 10f)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .clickable(onClick = pickPhoto)
+                .testTag("photo_box"),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (image != null) {
+                Image(image, contentDescription = "선택한 음식 사진", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            } else {
+                Text(
+                    if (photoUri == null) "눌러서 사진 선택" else "사진을 불러오는 중…",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        if (photoUri != null) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = pickPhoto) { Text("변경") }
+                TextButton(onClick = { onPhotoChange(null) }) { Text("삭제") }
+            }
+        }
+    }
+}
+
+// ---------- 3~5. 음식 이름, 섭취량, 미리보기 ----------
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun FoodEntrySection(state: MealInputUiState, actions: MealInputActions) {
+    // 키보드가 올라와 있으면 검색 결과·섭취량 칸이 키보드 뒤에 가려지므로, 나타날 때 화면에 보이도록 스크롤한다.
+    // 키보드는 애니메이션으로 올라오므로, 키보드 높이가 바뀔 때도 다시 맞춘다.
+    val suggestionsInView = remember { BringIntoViewRequester() }
+    val gramsInView = remember { BringIntoViewRequester() }
+    val imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)
+    LaunchedEffect(state.suggestions, imeBottom) {
+        if (state.suggestions.isNotEmpty()) suggestionsInView.bringIntoView()
+    }
+    LaunchedEffect(state.selectedFood, state.pendingNutrition != null, imeBottom) {
+        if (state.selectedFood != null) gramsInView.bringIntoView()
+    }
+
+    SectionCard(title = "음식 추가") {
+        OutlinedTextField(
+            value = state.query,
+            onValueChange = actions.onQueryChange,
+            label = { Text("음식·반찬 이름") },
+            placeholder = { Text("예: 김치찌개, 쌀밥") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            modifier = Modifier.fillMaxWidth().testTag("food_search"),
+        )
+
+        if (state.suggestions.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                modifier = Modifier.fillMaxWidth().bringIntoViewRequester(suggestionsInView).testTag("food_suggestions"),
+            ) {
+                state.suggestions.forEachIndexed { i, food ->
+                    if (i > 0) HorizontalDivider()
+                    FoodSuggestionRow(food, onClick = { actions.onSelectFood(food) })
+                }
+            }
+        } else if (state.query.isNotBlank() && state.selectedFood == null) {
+            Text(
+                "DB에 없는 음식이에요. 다른 이름으로 검색해 보세요.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
+
+        val selected = state.selectedFood
+        if (selected != null) Column(Modifier.bringIntoViewRequester(gramsInView)) {
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "${selected.category} · 100g당 ${NutritionFormat.kcal(selected.kcal)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.Top) {
+                OutlinedTextField(
+                    value = state.gramsText,
+                    onValueChange = actions.onGramsChange,
+                    label = { Text("섭취량") },
+                    suffix = { Text("g") },
+                    singleLine = true,
+                    isError = state.gramsError != null,
+                    supportingText = state.gramsError?.let { { Text(it) } },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { if (state.canAddItem) actions.onAddItem() }),
+                    modifier = Modifier.weight(1f).testTag("grams_input"),
+                )
+                Spacer(Modifier.width(8.dp))
+                FilledTonalButton(
+                    onClick = actions.onAddItem,
+                    enabled = state.canAddItem,
+                    modifier = Modifier.padding(top = 8.dp).height(48.dp).testTag("add_item_button"),
+                ) { Text("추가") }
+            }
+            state.pendingNutrition?.let { pending ->
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(MaterialTheme.colorScheme.tertiaryContainer)
+                        .padding(12.dp)
+                        .testTag("pending_preview"),
+                ) {
+                    Text(
+                        "${selected.displayName} ${NutritionFormat.grams(state.pendingGrams ?: 0.0)} → ${NutritionFormat.kcal(pending.kcal)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    MacroInline(pending)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FoodSuggestionRow(food: Food, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(food.displayName, style = MaterialTheme.typography.bodyLarge)
+            Text(food.category, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(
+            "100g ${NutritionFormat.kcal(food.kcal)}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun AddedItemsSection(state: MealInputUiState, onRemoveItem: (Long) -> Unit) {
+    SectionCard(title = "추가한 음식 ${state.items.size}개") {
+        if (state.items.isEmpty()) {
+            Text(
+                state.itemsError ?: "위에서 음식을 검색해 섭취량과 함께 추가하세요.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (state.itemsError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        state.items.forEachIndexed { i, item ->
+            if (i > 0) HorizontalDivider(Modifier.padding(vertical = 4.dp))
+            Row(Modifier.fillMaxWidth().testTag("item_${item.food.id}"), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(item.food.displayName, style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        "${NutritionFormat.grams(item.grams)} · ${NutritionFormat.kcal(item.nutrition.kcal)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    MacroInline(item.nutrition)
+                }
+                TextButton(onClick = { onRemoveItem(item.key) }) { Text("삭제") }
+            }
+        }
+    }
+}
+
+// ---------- 공용 ----------
+
+@Composable
+private fun SectionCard(title: String, content: @Composable () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(10.dp))
+            content()
+        }
+    }
+}
+
+private val DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy년 M월 d일 (E)", Locale.KOREAN)
+private val TIME_FORMAT = DateTimeFormatter.ofPattern("a h:mm", Locale.KOREAN)
+
+/** DatePicker는 UTC 자정 기준 millis를 쓴다. */
+private fun LocalDate.toUtcMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+private fun Long.toLocalDateFromUtc(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
+
+@Preview(showBackground = true, heightDp = 1400)
+@Composable
+private fun MealInputScreenPreview() {
+    val rice = Food(1, "쌀밥", "밥", 166.0, 37.33, 3.36, 0.32, "", "")
+    val stew = Food(34, "김치찌개_돼지고기", "찌개", 45.0, 1.04, 4.25, 2.71, "", "")
+    val state = MealInputUiState.initial(LocalDateTime.of(2026, 11, 20, 12, 30))
+        .selectFood(rice).withGramsText("210").addPendingItem()
+        .selectFood(stew).withGramsText("300")
+    DietAppTheme { MealInputScreen(state, MealInputActions()) }
+}
