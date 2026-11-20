@@ -481,7 +481,7 @@ internal fun FoodSuggestionRow(
 
 @Composable
 private fun AddedItemsSection(state: MealInputUiState, onRemoveItem: (Long) -> Unit) {
-    SectionCard(title = "추가한 음식 ${state.items.size}개") {
+    ResultSectionCard(title = "추가한 음식", count = state.items.size) {
         if (state.items.isEmpty()) {
             Text(
                 state.itemsError ?: "위에서 음식을 검색해 섭취량과 함께 추가하세요.",
@@ -542,6 +542,42 @@ private fun SectionHeader(title: String) {
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
         )
+    }
+}
+
+/**
+ * 입력 결과 카드. 입력 카드([SectionCard])와 구분되도록 결과 쪽 색(secondary)으로 테두리와 제목을 칠하고,
+ * 강조 막대 대신 개수 배지를 붙인다. 아래의 영양 합계 카드(secondaryContainer)와 같은 색 계열이다.
+ */
+@Composable
+private fun ResultSectionCard(title: String, count: Int, content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.secondary),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+                Spacer(Modifier.width(8.dp))
+                Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.secondaryContainer) {
+                    Text(
+                        "${count}개",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp).testTag("added_count"),
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            content()
+        }
     }
 }
 

@@ -123,7 +123,7 @@ class MealInputScreenTest {
         composeRule.onNodeWithTag("add_item_button").performClick()
 
         composeRule.onNodeWithTag("item_1").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("추가한 음식 1개").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("added_count").performScrollTo().assertTextContains("1개")
         // 166 × 2 = 332 kcal
         composeRule.onNodeWithTag("total_kcal").performScrollTo().assertTextContains("332 kcal")
     }
