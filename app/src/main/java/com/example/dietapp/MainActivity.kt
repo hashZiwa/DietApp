@@ -9,6 +9,7 @@ import androidx.activity.viewModels
 import com.example.dietapp.ui.components.NutritionFormat
 import com.example.dietapp.ui.input.MealInputRoute
 import com.example.dietapp.ui.input.MealInputViewModel
+import com.example.dietapp.ui.navigation.DietApp
 import com.example.dietapp.ui.theme.DietAppTheme
 
 class MainActivity : ComponentActivity() {
@@ -22,16 +23,20 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             DietAppTheme {
-                // TODO: 내비게이션(목록/분석 탭)이 생기면 그 안의 입력 화면으로 옮긴다.
-                MealInputRoute(
-                    viewModel = mealInputViewModel,
-                    onSaved = { draft ->
-                        // TODO: 식사 저장소(Room)가 생기면 여기서 저장한다. 지금은 입력 결과만 확인한다.
-                        Toast.makeText(
-                            this,
-                            "${draft.mealType.label} · 음식 ${draft.items.size}개 · ${NutritionFormat.kcal(draft.totalNutrition.kcal)} (저장 기능 준비 중)",
-                            Toast.LENGTH_LONG,
-                        ).show()
+                DietApp(
+                    mealInputContent = { contentModifier ->
+                        MealInputRoute(
+                            viewModel = mealInputViewModel,
+                            onSaved = { draft ->
+                                // TODO: 식사 저장소(Room)가 생기면 여기서 저장한다. 지금은 입력 결과만 확인한다.
+                                Toast.makeText(
+                                    this,
+                                    "${draft.mealType.label} · 음식 ${draft.items.size}개 · ${NutritionFormat.kcal(draft.totalNutrition.kcal)} (저장 기능 준비 중)",
+                                    Toast.LENGTH_LONG,
+                                ).show()
+                            },
+                            modifier = contentModifier,
+                        )
                     },
                 )
             }
