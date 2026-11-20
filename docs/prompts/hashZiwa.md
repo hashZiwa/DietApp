@@ -384,3 +384,13 @@
 **결과 / 메모**
 - `feature/app-tabs` 브랜치를 처음으로 원격에 push함 (PR은 만들지 않음)
 - `docs/prompt-log` 브랜치에 쌓인 로그 커밋 11개(22~32번)를 push함
+
+## 34. 2026-11-21 · Claude Code · 로그 브랜치는 PR 없이 test에 바로 merge
+
+**프롬프트**
+> 프롬프트 로그 브랜치는 pr 올릴 필요 없이 바로 test 브랜치에 merge 해도 되도록 방침을 수정하자. 로그 기록까지 pr 검수할 필요는 없잖아.
+
+**결과 / 메모**
+- 로그는 검수가 필요 없어서, `docs/prompt-log`만 예외로 PR 없이 `test`에 바로 merge하도록 README 방침을 바꿈 (AI 에이전트 안내, 브랜치 표, 로그 규칙 세 곳)
+- 로그 브랜치에 최신 `test`를 먼저 merge한 뒤(충돌 없음), `test`를 로그 브랜치로 fast-forward해서 push함
+- 개발 사항은 지금처럼 `test`로 PR을 올림
