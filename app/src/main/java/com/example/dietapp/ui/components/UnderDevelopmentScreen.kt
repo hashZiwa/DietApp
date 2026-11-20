@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -39,7 +40,12 @@ fun UnderDevelopmentScreen(
 ) {
     Scaffold(
         modifier = modifier.testTag("under_development"),
-        topBar = { CenterAlignedTopAppBar(title = { Text(title) }) },
+        // 식사 입력 화면 헤더와 같은 크기·굵기로 맞춘다.
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) },
+            )
+        },
     ) { innerPadding ->
         Column(
             modifier = Modifier

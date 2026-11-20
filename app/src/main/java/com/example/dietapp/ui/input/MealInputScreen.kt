@@ -114,7 +114,8 @@ fun MealInputScreen(
         modifier = modifier,
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("식사 기록", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) },
+                // 하단 탭 이름과 같은 문구를 쓴다.
+                title = { Text("식사 입력", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) },
             )
         },
         bottomBar = {
