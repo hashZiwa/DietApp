@@ -14,6 +14,9 @@ object FoodCsvParser {
         "id", "name", "category", "kcal", "carbs", "protein", "fat", "source_code", "source_origin",
     )
 
+    /** 없어도 되는 열. 섭취량 제안(`라벨:g|라벨:g`)과 그 근거. */
+    val OPTIONAL_COLUMNS = listOf("servings", "serving_note")
+
     fun parse(reader: Reader): List<Food> =
         reader.useLines { parse(it.toList()) }
 
@@ -30,7 +33,7 @@ object FoodCsvParser {
         val header = splitLine(headerLine).map { it.trim() }
         val missing = REQUIRED_COLUMNS.filter { it !in header }
         require(missing.isEmpty()) { "${headerLineNo}행 헤더에 필요한 열이 없습니다: $missing" }
-        val col = REQUIRED_COLUMNS.associateWith { header.indexOf(it) }
+        val col = (REQUIRED_COLUMNS + OPTIONAL_COLUMNS).associateWith { header.indexOf(it) }.filterValues { it >= 0 }
 
         val foods = numbered.drop(1).map { (lineNo, line) ->
             val cells = splitLine(line)
@@ -47,6 +50,7 @@ object FoodCsvParser {
                 }
                 return value
             }
+            fun optional(name: String): String = col[name]?.let { cells[it].trim() }.orEmpty()
             Food(
                 id = text("id").toIntOrNull() ?: throw IllegalArgumentException("${lineNo}행: id가 정수가 아닙니다."),
                 name = text("name"),
@@ -57,12 +61,31 @@ object FoodCsvParser {
                 fat = number("fat"),
                 sourceCode = text("source_code"),
                 sourceOrigin = text("source_origin"),
+                servings = parseServings(optional("servings"), lineNo),
+                servingNote = optional("serving_note"),
             )
         }
 
         val duplicateIds = foods.groupBy { it.id }.filterValues { it.size > 1 }.keys
         require(duplicateIds.isEmpty()) { "중복된 id가 있습니다: $duplicateIds" }
         return foods
+    }
+
+    /** `반 공기:105|한 공기:210` → [Serving] 목록. 빈 값이면 빈 목록. */
+    internal fun parseServings(text: String, lineNo: Int = 0): List<Serving> {
+        if (text.isBlank()) return emptyList()
+        val servings = text.split('|').map { part ->
+            val label = part.substringBeforeLast(':', "").trim()
+            val grams = part.substringAfterLast(':').trim().toDoubleOrNull()
+            require(label.isNotEmpty() && grams != null && grams > 0.0 && grams <= 5000.0) {
+                "${lineNo}행: 섭취량 제안 형식이 잘못되었습니다: '$part' (예: 한 공기:210)"
+            }
+            Serving(label, grams)
+        }
+        require(servings.zipWithNext().all { (a, b) -> a.grams < b.grams }) {
+            "${lineNo}행: 섭취량 제안은 적은 양부터 순서대로 적어야 합니다: $text"
+        }
+        return servings
     }
 
     /** 쉼표로 나누되, 큰따옴표로 감싼 칸 안의 쉼표와 `""`(따옴표 이스케이프)는 값으로 취급한다. */

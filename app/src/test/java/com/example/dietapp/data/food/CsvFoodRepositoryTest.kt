@@ -81,5 +81,10 @@ class CsvFoodRepositoryTest {
             val estimated = 4 * f.carbs + 4 * f.protein + 9 * f.fat
             assertTrue("${f.name}: ${f.kcal} vs $estimated", kotlin.math.abs(estimated - f.kcal) <= maxOf(2.0, f.kcal * 0.1))
         }
+        // 모든 음식에 근거가 있는 한 끼 섭취량 제안이 1~3개 있어야 한다.
+        foods.forEach { f ->
+            assertTrue("${f.name}: ${f.servings}", f.servings.size in 1..3 && f.servingNote.isNotBlank())
+        }
+        assertEquals(listOf(105.0, 210.0, 300.0), foods.first { it.name == "쌀밥" }.servings.map { it.grams })
     }
 }

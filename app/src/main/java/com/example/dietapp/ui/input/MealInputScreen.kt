@@ -32,6 +32,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -72,6 +73,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.dietapp.data.food.Food
+import com.example.dietapp.data.food.Serving
 import com.example.dietapp.domain.model.MealType
 import com.example.dietapp.ui.components.MacroInline
 import com.example.dietapp.ui.components.NutritionFormat
@@ -337,6 +339,14 @@ private fun FoodEntrySection(state: MealInputUiState, actions: MealInputActions)
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (selected.servings.isNotEmpty()) {
+                ServingSuggestions(
+                    servings = selected.servings,
+                    note = selected.servingNote,
+                    currentGrams = state.pendingGrams,
+                    onPick = { actions.onGramsChange(state.withServing(it).gramsText) },
+                )
+            }
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.Top) {
                 OutlinedTextField(
@@ -378,6 +388,42 @@ private fun FoodEntrySection(state: MealInputUiState, actions: MealInputActions)
                 }
             }
         }
+    }
+}
+
+/** 한 끼 섭취량 제안 칩. 누르면 섭취량 칸이 채워지고, 지금 입력한 양과 같은 칩은 선택 표시된다. */
+@Composable
+private fun ServingSuggestions(
+    servings: List<Serving>,
+    note: String,
+    currentGrams: Double?,
+    onPick: (Serving) -> Unit,
+) {
+    Spacer(Modifier.height(8.dp))
+    Text(
+        "한 끼 섭취량 제안",
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("serving_suggestions"),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        servings.forEachIndexed { i, serving ->
+            FilterChip(
+                selected = currentGrams == serving.grams,
+                onClick = { onPick(serving) },
+                label = { Text("${serving.label} ${NutritionFormat.grams(serving.grams)}") },
+                modifier = Modifier.testTag("serving_chip_$i"),
+            )
+        }
+    }
+    if (note.isNotBlank()) {
+        Text(
+            note,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

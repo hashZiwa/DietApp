@@ -7,6 +7,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -16,6 +18,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.dietapp.data.food.Food
+import com.example.dietapp.data.food.Serving
 import com.example.dietapp.ui.theme.DietAppTheme
 import org.junit.Rule
 import org.junit.Test
@@ -120,5 +123,31 @@ class MealInputScreenTest {
         composeRule.onNodeWithText("추가한 음식 1개").performScrollTo().assertIsDisplayed()
         // 166 × 2 = 332 kcal
         composeRule.onNodeWithTag("total_kcal").performScrollTo().assertTextContains("332 kcal")
+    }
+
+    @Test
+    fun 섭취량_제안을_누르면_섭취량이_채워진다() {
+        val riceWithServings = rice.copy(
+            servings = listOf(Serving("반 공기", 105.0), Serving("한 공기", 210.0)),
+            servingNote = "추정: 밥 한 공기 210g",
+        )
+        composeRule.setContent {
+            var state by remember {
+                mutableStateOf(MealInputUiState.initial(LocalDateTime.of(2026, 11, 20, 12, 30)).selectFood(riceWithServings))
+            }
+            DietAppTheme {
+                MealInputScreen(state, MealInputActions(onGramsChange = { state = state.withGramsText(it) }))
+            }
+        }
+
+        // 칩 아래의 섭취량 칸까지 보이게 스크롤해서, 칩이 아래쪽 저장 버튼에 가리지 않게 한다.
+        composeRule.onNodeWithTag("grams_input").performScrollTo()
+        composeRule.onNodeWithTag("serving_chip_1").assertTextContains("한 공기 210g").performClick()
+
+        composeRule.onNodeWithTag("grams_input").assertTextContains("210")
+        composeRule.onNodeWithTag("serving_chip_1").assertIsSelected()
+        composeRule.onNodeWithTag("serving_chip_0").assertIsNotSelected()
+        // 166kcal/100g × 210g = 348.6 → 349 kcal
+        composeRule.onNodeWithText("349 kcal", substring = true).assertExists()
     }
 }

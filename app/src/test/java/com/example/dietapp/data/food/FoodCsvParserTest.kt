@@ -95,4 +95,28 @@ class FoodCsvParserTest {
             )
         }
     }
+
+    @Test
+    fun `섭취량 제안 열을 읽고, 없으면 빈 목록이다`() {
+        val foods = FoodCsvParser.parse(
+            "$header,servings,serving_note\n" +
+                "1,쌀밥,밥,166,37,3,0.3,D1,외식,반 공기:105|한 공기:210|곱빼기:300,추정\n" +
+                "2,현미밥,밥,172,38,3,0.4,D2,가정식,,",
+        )
+        assertEquals(
+            listOf(Serving("반 공기", 105.0), Serving("한 공기", 210.0), Serving("곱빼기", 300.0)),
+            foods[0].servings,
+        )
+        assertEquals("추정", foods[0].servingNote)
+        assertTrue(foods[1].servings.isEmpty())
+        // 열 자체가 없는 예전 형식도 읽힌다.
+        assertTrue(FoodCsvParser.parse("$header\n1,쌀밥,밥,166,37,3,0.3,D1,외식")[0].servings.isEmpty())
+    }
+
+    @Test
+    fun `섭취량 제안 형식이 잘못되거나 순서가 뒤섞이면 실패한다`() {
+        listOf("한 공기", "한 공기:0", ":210", "한 공기:abc", "많이:300|적게:100").forEach { bad ->
+            assertThrows(bad, IllegalArgumentException::class.java) { FoodCsvParser.parseServings(bad, 2) }
+        }
+    }
 }

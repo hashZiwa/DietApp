@@ -1,6 +1,7 @@
 package com.example.dietapp.ui.input
 
 import com.example.dietapp.data.food.Food
+import com.example.dietapp.data.food.Serving
 import com.example.dietapp.domain.model.MealType
 import com.example.dietapp.ui.components.NutritionFormat
 import org.junit.Assert.assertEquals
@@ -110,6 +111,14 @@ class MealInputUiStateTest {
             s.foodsByCategory.map { (category, foods) -> category to foods.map { it.id } },
         )
         assertTrue(initial.foodsByCategory.isEmpty())
+    }
+
+    @Test
+    fun `섭취량 제안을 고르면 섭취량 칸이 채워지고 미리보기가 계산된다`() {
+        val s = initial.selectFood(rice).withServing(Serving("한 공기", 210.0))
+        assertEquals("210", s.gramsText)
+        assertEquals(348.6, s.pendingNutrition!!.kcal, 1e-9)
+        assertEquals("52.5", initial.withServing(Serving("반", 52.5)).gramsText)
     }
 
     @Test

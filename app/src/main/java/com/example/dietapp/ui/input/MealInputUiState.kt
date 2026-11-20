@@ -1,6 +1,7 @@
 package com.example.dietapp.ui.input
 
 import com.example.dietapp.data.food.Food
+import com.example.dietapp.data.food.Serving
 import com.example.dietapp.domain.Nutrition
 import com.example.dietapp.domain.NutritionCalculator
 import com.example.dietapp.domain.model.MealType
@@ -120,6 +121,11 @@ data class MealInputUiState(
     fun selectFood(food: Food) = copy(selectedFood = food, query = food.displayName, suggestions = emptyList())
 
     fun withGramsText(text: String) = copy(gramsText = text)
+
+    /** 섭취량 제안 칩을 누르면 그 양을 섭취량 칸에 넣는다. 210.0 → "210", 52.5 → "52.5" */
+    fun withServing(serving: Serving) = withGramsText(
+        if (serving.grams % 1.0 == 0.0) serving.grams.toLong().toString() else serving.grams.toString(),
+    )
 
     /**
      * 입력 중인 음식을 목록에 추가하고 입력칸을 비운다.

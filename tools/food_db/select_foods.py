@@ -11,6 +11,14 @@
     4. 식품기원이 "가정식(분석 함량)" 또는 "외식(분석함량)"일 것 (실측값)
     5. 아래 SELECTED 목록에 있는 일상 음식일 것
        같은 이름이 둘 이상이면 가정식 > 외식 순으로 하나만 고른다.
+
+한 끼 섭취량 제안(servings):
+    DB의 "1인(회)분량 참고량" 열은 모두 비어 있어서, 분석에 쓴 1인분 시료 무게인 "식품중량"을 쓴다.
+    1. 기본값(1인분) = 고른 행의 식품중량
+    2. 같은 대표식품명의 다른 분석 행(가정식·외식) 식품중량까지 보아 범위가 넓으면(최대/최소 ≥ 1.3)
+       "적게 / 1인분 / 많이"를 함께 제안한다. 1인분의 0.5~2배를 벗어나는 값은 다른 음식으로 보고 뺀다.
+    3. 식품중량이 100g(분석 기준량을 그대로 적은 것으로 보임)이거나 비어 있는 음식은
+       SERVING_OVERRIDES에 직접 정한 값을 쓰고, 근거를 serving_note에 남긴다.
 """
 
 import csv
@@ -73,11 +81,33 @@ SELECTED = [
     ("달걀_삶은것", "기타"), ("고구마_찐고구마", "기타"), ("감자_찐감자", "기타"),
 ]
 
+# 식품중량이 100g이거나 비어 있어 1인분으로 보기 어려운 음식: (제안 목록, 근거)
+# 제안 목록은 "이름:g" — 앱에서 섭취량 칩으로 보여준다.
+SERVING_OVERRIDES = {
+    "쌀밥": ("반 공기:105|한 공기:210|곱빼기:300", "추정: 밥 한 공기 210g"),
+    "식빵": ("1장:35|2장:70|3장:105", "추정: 식빵 1장 약 35g"),
+    "커피_아메리카노": ("작은 잔:355|보통 잔:473|큰 잔:591", "식약처 DB 프랜차이즈 커피 행에 많은 용량(355·473·591)"),
+    "커피_카페라떼": ("작은 잔:355|보통 잔:473|큰 잔:591", "식약처 DB 프랜차이즈 커피 행에 많은 용량(355·473·591)"),
+    "달걀_삶은것": ("1개:50|2개:100|3개:150", "추정: 달걀 1개 약 50g"),
+    "배추김치": ("적게:25|1인분:40|많이:60", "추정: 반찬 1회 약 40g"),
+    "돈가스": ("1인분:200|많이:300", "식약처 DB 같은 음식 외식 분석 행 200~319g"),
+    "달걀말이": ("적게:30|1인분:60|많이:100", "추정: 반찬 1회"),
+    "달걀찜_달걀만": ("적게:100|1인분:150", "식약처 DB 같은 음식 행 100~150g"),
+    "감자볶음": ("적게:30|1인분:50|많이:80", "추정: 반찬 1회 약 50g"),
+    "김치볶음": ("적게:30|1인분:50|많이:80", "추정: 반찬 1회 약 50g"),
+    "장조림_소고기": ("적게:30|1인분:50|많이:80", "식약처 DB 같은 음식 행 50g"),
+    "고등어조림": ("1토막:100|2토막:200", "추정: 1토막 약 100g"),
+    "도넛_링도넛": ("1개:70|2개:140", "식약처 DB 같은 음식 행 70g"),
+    "가래떡": ("적게:50|1인분:100|많이:150", "추정"),
+    "김말이튀김": ("2개:50|4개:100|6개:150", "추정: 1개 약 25g (DB 식품중량 없음)"),
+}
+
 ALLOWED_ORIGINS = ("가정식(분석 함량)", "외식(분석함량)")
 
 COL_CODE, COL_NAME, COL_ORIGIN, COL_BASIS = "식품코드", "식품명", "식품기원명", "영양성분함량기준량"
 COL_KCAL, COL_CARB, COL_PROT, COL_FAT = "에너지(kcal)", "탄수화물(g)", "단백질(g)", "지방(g)"
 COL_MAKER, COL_REF_DATE = "업체명", "데이터기준일자"
+COL_REP, COL_WEIGHT = "대표식품명", "식품중량"
 
 
 def to_float(v):
@@ -87,17 +117,47 @@ def to_float(v):
         return None
 
 
+def grams(v):
+    """'400g' -> 400.0, 그 밖(ml, 빈 값)은 None"""
+    v = str(v or "").strip()
+    return to_float(v[:-1]) if v.endswith("g") else None
+
+
+def fmt(g):
+    return f"{g:g}"
+
+
+def suggest_servings(base, others):
+    """식품중량 기본값과 같은 대표식품의 다른 행 중량으로 제안 목록을 만든다."""
+    near = [g for g in others if g != 100 and base * 0.5 <= g <= base * 2]  # 100g은 기준량일 수 있어 뺀다
+    lo, hi = min(near + [base]), max(near + [base])
+    if hi / lo < 1.3:
+        return f"1인분:{fmt(base)}", "식약처 DB 1인분 중량"
+    parts = []
+    if lo < base:
+        parts.append(f"적게:{fmt(lo)}")
+    parts.append(f"1인분:{fmt(base)}")
+    if hi > base:
+        parts.append(f"많이:{fmt(hi)}")
+    return "|".join(parts), f"식약처 DB 1인분 중량 (같은 음식 {fmt(lo)}~{fmt(hi)}g)"
+
+
 def main(xlsx_path, out_path):
     ws = openpyxl.load_workbook(xlsx_path, read_only=True).worksheets[0]
     rows = ws.iter_rows(values_only=True)
     header = list(next(rows))
     idx = {name: header.index(name) for name in (
         COL_CODE, COL_NAME, COL_ORIGIN, COL_BASIS, COL_KCAL, COL_CARB, COL_PROT, COL_FAT,
-        COL_MAKER, COL_REF_DATE)}
+        COL_MAKER, COL_REF_DATE, COL_REP, COL_WEIGHT)}
 
     wanted = {name for name, _ in SELECTED}
     found = {}  # 식품명 -> 행
+    weights_by_rep = {}  # 대표식품명 -> 분석 행들의 식품중량(g)
     for r in rows:
+        if r[idx[COL_MAKER]] == "해당없음" and r[idx[COL_ORIGIN]] in ALLOWED_ORIGINS:
+            g = grams(r[idx[COL_WEIGHT]])
+            if g:
+                weights_by_rep.setdefault(r[idx[COL_REP]], []).append(g)
         name = r[idx[COL_NAME]]
         if name not in wanted:
             continue
@@ -119,13 +179,21 @@ def main(xlsx_path, out_path):
 
     with open(out_path, "w", encoding="utf-8", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
-        w.writerow(["id", "name", "category", "kcal", "carbs", "protein", "fat", "source_code", "source_origin"])
+        w.writerow(["id", "name", "category", "kcal", "carbs", "protein", "fat", "source_code", "source_origin",
+                    "servings", "serving_note"])
         for i, (name, category) in enumerate(SELECTED, start=1):
             r = found[name]
+            base = grams(r[idx[COL_WEIGHT]])
+            if name in SERVING_OVERRIDES:
+                servings, note = SERVING_OVERRIDES[name]
+            elif base is None or base == 100:
+                sys.exit(f"{name}: 식품중량({r[idx[COL_WEIGHT]]})을 1인분으로 쓰기 어려움 → SERVING_OVERRIDES에 추가")
+            else:
+                servings, note = suggest_servings(base, weights_by_rep.get(r[idx[COL_REP]], []))
             w.writerow([
                 i, name, category,
                 *(f"{to_float(r[idx[c]]):g}" for c in (COL_KCAL, COL_CARB, COL_PROT, COL_FAT)),
-                r[idx[COL_CODE]], r[idx[COL_ORIGIN]],
+                r[idx[COL_CODE]], r[idx[COL_ORIGIN]], servings, note,
             ])
 
     ref_dates = {str(found[n][idx[COL_REF_DATE]])[:10] for n in found}
