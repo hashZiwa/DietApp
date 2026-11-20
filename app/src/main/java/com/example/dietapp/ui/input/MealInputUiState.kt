@@ -122,9 +122,16 @@ data class MealInputUiState(
 
     fun withGramsText(text: String) = copy(gramsText = text)
 
-    /** 섭취량 제안 칩을 누르면 그 양을 섭취량 칸에 넣는다. 210.0 → "210", 52.5 → "52.5" */
-    fun withServing(serving: Serving) = withGramsText(
-        if (serving.grams % 1.0 == 0.0) serving.grams.toLong().toString() else serving.grams.toString(),
+    /**
+     * 섭취량 제안 칩을 누르면 그 양을 섭취량 칸에 넣는다. 210.0 → "210", 52.5 → "52.5"
+     * 이미 그 양이 들어 있으면(선택된 칩을 다시 누르면) 섭취량 칸을 비운다.
+     */
+    fun toggleServing(serving: Serving) = withGramsText(
+        when {
+            pendingGrams == serving.grams -> ""
+            serving.grams % 1.0 == 0.0 -> serving.grams.toLong().toString()
+            else -> serving.grams.toString()
+        },
     )
 
     /**

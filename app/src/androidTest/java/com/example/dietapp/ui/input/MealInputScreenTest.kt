@@ -4,12 +4,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -126,7 +128,7 @@ class MealInputScreenTest {
     }
 
     @Test
-    fun 섭취량_제안을_누르면_섭취량이_채워진다() {
+    fun 섭취량_제안을_누르면_채워지고_다시_누르면_비워진다() {
         val riceWithServings = rice.copy(
             servings = listOf(Serving("반 공기", 105.0), Serving("한 공기", 210.0)),
             servingNote = "추정: 밥 한 공기 210g",
@@ -149,5 +151,10 @@ class MealInputScreenTest {
         composeRule.onNodeWithTag("serving_chip_0").assertIsNotSelected()
         // 166kcal/100g × 210g = 348.6 → 349 kcal
         composeRule.onNodeWithText("349 kcal", substring = true).assertExists()
+
+        // 선택된 칩을 다시 누르면 선택이 풀리고 섭취량 칸이 비워진다.
+        composeRule.onNodeWithTag("serving_chip_1").performClick().assertIsNotSelected()
+        composeRule.onNodeWithTag("grams_input").assert(hasText("210", substring = true).not())
+        composeRule.onNodeWithTag("pending_preview").assertDoesNotExist()
     }
 }

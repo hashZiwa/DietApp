@@ -114,11 +114,18 @@ class MealInputUiStateTest {
     }
 
     @Test
-    fun `섭취량 제안을 고르면 섭취량 칸이 채워지고 미리보기가 계산된다`() {
-        val s = initial.selectFood(rice).withServing(Serving("한 공기", 210.0))
+    fun `섭취량 제안을 고르면 칸이 채워지고, 같은 제안을 다시 고르면 비워진다`() {
+        val bowl = Serving("한 공기", 210.0)
+        val s = initial.selectFood(rice).toggleServing(bowl)
         assertEquals("210", s.gramsText)
         assertEquals(348.6, s.pendingNutrition!!.kcal, 1e-9)
-        assertEquals("52.5", initial.withServing(Serving("반", 52.5)).gramsText)
+        assertEquals("52.5", initial.toggleServing(Serving("반", 52.5)).gramsText)
+
+        // 같은 칩을 다시 누르면 선택 해제
+        assertEquals("", s.toggleServing(bowl).gramsText)
+        assertNull(s.toggleServing(bowl).pendingNutrition)
+        // 다른 칩을 누르면 그 양으로 바뀜
+        assertEquals("105", s.toggleServing(Serving("반 공기", 105.0)).gramsText)
     }
 
     @Test

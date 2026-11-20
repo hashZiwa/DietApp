@@ -342,9 +342,8 @@ private fun FoodEntrySection(state: MealInputUiState, actions: MealInputActions)
             if (selected.servings.isNotEmpty()) {
                 ServingSuggestions(
                     servings = selected.servings,
-                    note = selected.servingNote,
                     currentGrams = state.pendingGrams,
-                    onPick = { actions.onGramsChange(state.withServing(it).gramsText) },
+                    onPick = { actions.onGramsChange(state.toggleServing(it).gramsText) },
                 )
             }
             Spacer(Modifier.height(8.dp))
@@ -391,20 +390,17 @@ private fun FoodEntrySection(state: MealInputUiState, actions: MealInputActions)
     }
 }
 
-/** 한 끼 섭취량 제안 칩. 누르면 섭취량 칸이 채워지고, 지금 입력한 양과 같은 칩은 선택 표시된다. */
+/**
+ * 한 끼 섭취량 제안 칩. 누르면 섭취량 칸이 채워지고, 지금 입력한 양과 같은 칩은 선택 표시된다.
+ * 선택된 칩을 다시 누르면 섭취량 칸이 비워진다.
+ */
 @Composable
 private fun ServingSuggestions(
     servings: List<Serving>,
-    note: String,
     currentGrams: Double?,
     onPick: (Serving) -> Unit,
 ) {
     Spacer(Modifier.height(8.dp))
-    Text(
-        "한 끼 섭취량 제안",
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("serving_suggestions"),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -417,13 +413,6 @@ private fun ServingSuggestions(
                 modifier = Modifier.testTag("serving_chip_$i"),
             )
         }
-    }
-    if (note.isNotBlank()) {
-        Text(
-            note,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
