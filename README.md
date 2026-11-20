@@ -158,13 +158,15 @@ git worktree add ../DietApp-prompt-log docs/prompt-log
 ```
 
 - 개발은 원래 폴더(`DietApp`)에서, 로그 기록과 커밋은 옆 폴더(`DietApp-prompt-log`)에서 합니다.
-- 상대 팀원의 로그와 충돌하지 않도록, 커밋하기 전에 `git pull`로 최신 상태를 받습니다.
+- 상대 팀원의 로그와 충돌하지 않도록, 커밋하기 전에 `git fetch` 후 `git merge origin/docs/prompt-log`로 최신 상태를 받습니다.
+  - `git pull`은 쓰지 않습니다. 여러 세션(AI 에이전트 포함)이 이 폴더에서 동시에 fetch하면 `git pull`이 `fatal: Cannot fast-forward to multiple branches.`로 실패합니다. `git merge origin/...`는 이 문제가 없습니다.
 - 로그는 검수가 필요 없으므로 **PR을 만들지 않고 `test`에 바로 merge**합니다. 기능 PR을 merge할 때나 로그가 쌓였을 때 반영하고, 이후 `test` → `main`으로 함께 올라갑니다. 로그 브랜치는 merge한 뒤에도 지우지 않습니다.
 
 ```bash
 # DietApp-prompt-log 폴더에서
-git pull
-git merge origin/test        # 최신 test를 먼저 받아 충돌 확인
+git fetch origin
+git merge origin/docs/prompt-log   # 상대 팀원의 로그 받기
+git merge origin/test              # 최신 test를 먼저 받아 충돌 확인
 git push
 git push origin docs/prompt-log:test   # test에 바로 반영 (fast-forward)
 ```

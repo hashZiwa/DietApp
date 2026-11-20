@@ -413,3 +413,14 @@
 - 원래 `main`은 직접 push하지 않는 규칙이지만, 사용자가 직접 지시해서 예외로 처리함
 - 34번의 README 변경만 `main`에 커밋해 push함 (로그 파일은 넣지 않음, 커밋 `d1ea3c1`)
 - `main`의 README는 변경 전 `test`와 같았기 때문에, 나중에 `test` → `main` PR을 올려도 같은 변경이라 충돌하지 않음
+
+## 37. 2026-11-21 · Claude Code · git pull 오류 원인 파악과 수정
+
+**프롬프트**
+> git pull 오류 원인 확인해서 고쳐줘
+
+**결과 / 메모**
+- 원인: 같은 로그 폴더(`DietApp-prompt-log`)에서 다른 세션이 `git fetch`를 동시에 실행하면, `git pull`이 참고하는 `FETCH_HEAD` 파일에 병합 대상 브랜치가 여러 줄 섞여 들어감. 그러면 `fatal: Cannot fast-forward to multiple branches.`로 실패함
+- 재현: `git fetch`를 백그라운드로 돌리면서 `git pull --ff-only`를 실행했더니 5번 모두 같은 오류가 남. 혼자 실행한 `git pull`은 정상
+- 당시 상황: 다른 두 세션에 방침 변경 메시지를 보낸 직후라, 그 세션들이 같은 폴더에서 fetch를 하던 중이었을 가능성이 높음
+- 수정: README의 로그 반영 명령을 `git pull` 대신 `git fetch` + `git merge origin/docs/prompt-log`로 바꾸고, `git pull`을 쓰지 않는 이유를 적음. `git merge origin/...`는 `FETCH_HEAD`를 쓰지 않아서, 같은 동시 실행 조건에서도 5번 모두 정상 동작함
