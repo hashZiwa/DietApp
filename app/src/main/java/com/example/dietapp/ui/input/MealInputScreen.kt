@@ -112,7 +112,11 @@ fun MealInputScreen(
 ) {
     Scaffold(
         modifier = modifier,
-        topBar = { CenterAlignedTopAppBar(title = { Text("식사 기록") }) },
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text("식사 기록", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) },
+            )
+        },
         bottomBar = {
             Surface(tonalElevation = 3.dp) {
                 Button(
@@ -139,6 +143,8 @@ fun MealInputScreen(
             WhenSection(state, actions)
             PhotoSection(state.photoUri, actions.onPhotoChange)
             FoodEntrySection(state, actions)
+            // 위는 입력 카드, 아래는 입력 결과 카드. 두 묶음이 구분되도록 간격을 더 띄운다.
+            Spacer(Modifier.height(INPUT_RESULT_GAP))
             AddedItemsSection(state, actions.onRemoveItem)
             NutritionSummaryCard(
                 title = "이번 식사 영양 합계",
@@ -175,7 +181,7 @@ private fun WhenSection(state: MealInputUiState, actions: MealInputActions) {
             ) { Text(state.time.format(TIME_FORMAT)) }
         }
         Spacer(Modifier.height(12.dp))
-        Text("끼니", style = MaterialTheme.typography.labelLarge)
+        Text("끼니", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             MealType.entries.forEach { type ->
                 FilterChip(
@@ -482,12 +488,36 @@ private fun SectionCard(title: String, content: @Composable ColumnScope.() -> Un
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(Modifier.padding(16.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(10.dp))
+            SectionHeader(title)
+            Spacer(Modifier.height(12.dp))
             content()
         }
     }
 }
+
+/** 카드 제목. 왼쪽 강조 막대와 굵은 글씨로 카드 내용과 확실히 구분되게 한다. */
+@Composable
+private fun SectionHeader(title: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier
+                .width(4.dp)
+                .height(20.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(MaterialTheme.colorScheme.primary),
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+/** 입력 카드 묶음과 입력 결과 카드 묶음 사이의 추가 간격 (카드 사이 기본 간격 16dp에 더해짐). */
+private val INPUT_RESULT_GAP = 16.dp
 
 private val DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy년 M월 d일 (E)", Locale.KOREAN)
 private val TIME_FORMAT = DateTimeFormatter.ofPattern("a h:mm", Locale.KOREAN)
