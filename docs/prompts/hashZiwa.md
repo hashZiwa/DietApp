@@ -424,3 +424,16 @@
 - 재현: `git fetch`를 백그라운드로 돌리면서 `git pull --ff-only`를 실행했더니 5번 모두 같은 오류가 남. 혼자 실행한 `git pull`은 정상
 - 당시 상황: 다른 두 세션에 방침 변경 메시지를 보낸 직후라, 그 세션들이 같은 폴더에서 fetch를 하던 중이었을 가능성이 높음
 - 수정: README의 로그 반영 명령을 `git pull` 대신 `git fetch` + `git merge origin/docs/prompt-log`로 바꾸고, `git pull`을 쓰지 않는 이유를 적음. `git merge origin/...`는 `FETCH_HEAD`를 쓰지 않아서, 같은 동시 실행 조건에서도 5번 모두 정상 동작함
+
+## 38. 2026-11-21 · Claude Code · README 수정 main 반영, docs 브랜치 정리
+
+**프롬프트**
+> 응, main에도 바로 반영해줘. 앞으로도 프로젝트 전체 README 방침 수정이 있을 경우엔 test 브랜치를 거치지 않고 바로 main에 반영을 제시해줘.
+> 그리고 원격 브랜치 중에서 삭제해도 무방한 docs 브랜치들을 확인해서 정리해줘.
+
+**결과 / 메모**
+- 37번의 README 변경(`git pull` 대신 fetch+merge)만 `main`에 커밋해 push함 (`bc3c3ea`). 이제 `main`과 `test`의 README가 같음
+- 앞으로 README 방침을 고치면 `main`에도 바로 반영할지 먼저 제시하기로 하고, AI 메모리에 저장함
+- 원격 docs 브랜치 4개를 확인함. `docs/readme`(PR #1), `docs/team-member`(PR #2), `docs/readme-log-rules`(PR #5)는 `main`과 `test`에 모두 들어가 있어서 원격과 로컬에서 삭제함
+- `docs/prompt-log`는 로그 전용 장기 브랜치라 남김
+- 로그 번호가 세션끼리 겹치는 일이 반복돼서, 다른 세션에는 "파일의 마지막 번호 + 1"로 번호를 정하라고 안내함
