@@ -1,6 +1,9 @@
 package com.example.dietapp.ui.navigation
 
+import android.os.SystemClock
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -10,11 +13,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import com.example.dietapp.ui.components.UnderDevelopmentScreen
@@ -30,6 +36,33 @@ private val homeFeatures = listOf(
     HomeFeature(tab = AppTab.MEALS, description = "기록한 식사를 날짜별로 보기", inDevelopment = true),
     HomeFeature(tab = AppTab.ANALYSIS, description = "최근 1달 영양 균형 분석하기", inDevelopment = true),
 )
+
+/** 두 번째 뒤로 가기가 이 시간(ms) 안에 눌려야 앱이 종료된다. */
+private const val EXIT_CONFIRM_WINDOW_MS = 2_000L
+
+/**
+ * 입장 화면에서 뒤로 가기를 한 번 누르면 안내 메시지만 띄우고,
+ * [EXIT_CONFIRM_WINDOW_MS] 안에 한 번 더 누르면 앱을 종료한다.
+ */
+@Composable
+private fun PressBackTwiceToExit() {
+    val context = LocalContext.current
+    val activity = LocalActivity.current
+    var lastBackPressedAt by remember { mutableLongStateOf(0L) }
+    var exitToast by remember { mutableStateOf<Toast?>(null) }
+
+    BackHandler {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastBackPressedAt < EXIT_CONFIRM_WINDOW_MS) {
+            exitToast?.cancel()
+            activity?.finish()
+        } else {
+            lastBackPressedAt = now
+            exitToast = Toast.makeText(context, "한 번 더 누르면 앱이 종료됩니다", Toast.LENGTH_SHORT)
+                .also { it.show() }
+        }
+    }
+}
 
 /**
  * 앱 최상위 화면.
@@ -52,6 +85,7 @@ fun DietApp(
 
     val currentTab = selectedTab
     if (currentTab == null) {
+        PressBackTwiceToExit()
         HomeScreen(
             features = homeFeatures,
             onFeatureClick = { selectedTab = it },
