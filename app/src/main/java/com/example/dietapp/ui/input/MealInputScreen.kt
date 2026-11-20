@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -129,6 +130,7 @@ fun MealInputScreen(
             Surface(tonalElevation = 3.dp) {
                 Button(
                     onClick = actions.onSave,
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
@@ -180,25 +182,31 @@ private fun WhenSection(state: MealInputUiState, actions: MealInputActions) {
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var showTimePicker by rememberSaveable { mutableStateOf(false) }
 
-    SectionCard(title = "언제 먹었나요?") {
+    SectionCard(title = "식사한 때") {
+        FieldLabel("언제 먹었나요?")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
                 onClick = { showDatePicker = true },
+                shape = DATE_TIME_BUTTON_SHAPE,
                 modifier = Modifier.weight(1.4f).testTag("date_button"),
             ) { Text(state.date.format(DATE_FORMAT)) }
             OutlinedButton(
                 onClick = { showTimePicker = true },
+                shape = DATE_TIME_BUTTON_SHAPE,
                 modifier = Modifier.weight(1f).testTag("time_button"),
             ) { Text(state.time.format(TIME_FORMAT)) }
         }
-        Spacer(Modifier.height(12.dp))
-        Text("끼니", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(16.dp))
+        // 끼니는 식사 시간에 맞춰 자동으로 골라지고, 사용자가 칩을 직접 누르면 그 뒤로는 바뀌지 않는다.
+        // (MealInputUiState.withTime / withMealType)
+        FieldLabel("끼니 종류는 무엇이었나요?")
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             MealType.entries.forEach { type ->
                 FilterChip(
                     selected = state.mealType == type,
                     onClick = { actions.onMealTypeChange(type) },
                     label = { Text(type.label) },
+                    shape = CircleShape,
                     modifier = Modifier.testTag("meal_type_${type.name}"),
                 )
             }
@@ -595,6 +603,16 @@ private fun ResultSectionCard(title: String, count: Int, content: @Composable Co
         }
     }
 }
+
+/** 카드 안에서 입력 요소 위에 붙는 작은 질문 문구. */
+@Composable
+private fun FieldLabel(text: String) {
+    Text(text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+    Spacer(Modifier.height(8.dp))
+}
+
+/** 날짜·시간 선택 버튼 모양. 끼니 칩(둥근 알약 모양)과 구분되도록 모서리를 덜 둥글게 한다. */
+private val DATE_TIME_BUTTON_SHAPE = RoundedCornerShape(8.dp)
 
 /** 입력 카드 묶음과 입력 결과 카드 묶음 사이의 추가 간격 (카드 사이 기본 간격 16dp에 더해짐). */
 private val INPUT_RESULT_GAP = 16.dp
