@@ -8,6 +8,13 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 
+/**
+ * 음식을 분류별로 묶는다. 분류는 처음 나온 순서, 분류 안의 음식은 id 순이다.
+ * 예: [쌀밥(밥), 미역국(국), 현미밥(밥)] → [밥: 쌀밥, 현미밥], [국: 미역국]
+ */
+fun groupFoodsByCategory(foods: List<Food>): List<Pair<String, List<Food>>> =
+    foods.sortedBy { it.id }.groupBy { it.category }.toList()
+
 /** 한 끼에 추가한 음식 한 줄 */
 data class MealItemInput(
     /** 목록에서 줄을 구분하는 키 (삭제할 때 사용) */
@@ -56,7 +63,12 @@ data class MealInputUiState(
     val nextKey: Long = 1,
     /** 저장을 시도했는데 입력이 부족해서 오류를 보여줘야 하면 true */
     val showErrors: Boolean = false,
+    /** 입력할 수 있는 전체 음식 (전체 음식 보기 목록용) */
+    val allFoods: List<Food> = emptyList(),
 ) {
+    /** 전체 음식을 분류별로 묶은 목록. 분류 순서는 음식 데이터(id 순)에 처음 나온 순서를 따른다. */
+    val foodsByCategory: List<Pair<String, List<Food>>> get() = groupFoodsByCategory(allFoods)
+
     val pendingGrams: Double? get() = NutritionCalculator.parseGrams(gramsText)
 
     /** 고른 음식과 입력한 섭취량으로 계산한 영양소. 둘 중 하나라도 없으면 null. */
@@ -147,6 +159,8 @@ data class MealInputUiState(
         if (finalItems.isEmpty()) return null
         return MealDraft(LocalDateTime.of(date, time), mealType, photoUri, finalItems)
     }
+
+    fun withAllFoods(foods: List<Food>) = copy(allFoods = foods)
 
     companion object {
         fun initial(now: LocalDateTime): MealInputUiState {

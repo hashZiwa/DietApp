@@ -78,6 +78,35 @@ class MealInputScreenTest {
     }
 
     @Test
+    fun 전체_음식_보기에서_분류별로_음식을_고를_수_있다() {
+        val soup = Food(21, "미역국_소고기", "국", 13.0, 0.82, 1.86, 0.26, "", "")
+        composeRule.setContent {
+            var state by remember {
+                mutableStateOf(MealInputUiState.initial(LocalDateTime.of(2026, 11, 20, 12, 30)).withAllFoods(listOf(rice, soup)))
+            }
+            DietAppTheme {
+                MealInputScreen(state, MealInputActions(onSelectFood = { state = state.selectFood(it) }))
+            }
+        }
+
+        composeRule.onNodeWithTag("show_all_foods").performScrollTo().assertTextContains("2개", substring = true).performClick()
+        composeRule.onNodeWithTag("food_catalog_sheet").assertIsDisplayed()
+        composeRule.onNodeWithText("밥 · 1개").assertIsDisplayed()
+
+        // "국" 분류만 보면 밥 분류는 사라진다.
+        composeRule.onNodeWithTag("catalog_category_국").performClick()
+        composeRule.onNodeWithText("밥 · 1개").assertDoesNotExist()
+        composeRule.onNodeWithTag("catalog_food_21").assertTextContains("미역국 (소고기)", substring = true).performClick()
+
+        // 고르면 시트가 닫히고 섭취량을 입력할 수 있다.
+        composeRule.waitUntil(3_000) {
+            runCatching { composeRule.onNodeWithTag("food_catalog_sheet").assertDoesNotExist() }.isSuccess
+        }
+        composeRule.onNodeWithTag("food_search").assertTextContains("미역국 (소고기)")
+        composeRule.onNodeWithTag("grams_input").assertExists()
+    }
+
+    @Test
     fun 음식을_추가하면_목록과_합계에_반영된다() {
         setStatefulContent()
 

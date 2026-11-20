@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -294,6 +295,19 @@ private fun FoodEntrySection(state: MealInputUiState, actions: MealInputActions)
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             modifier = Modifier.fillMaxWidth().testTag("food_search"),
         )
+        var showCatalog by rememberSaveable { mutableStateOf(false) }
+        TextButton(
+            onClick = { showCatalog = true },
+            enabled = state.allFoods.isNotEmpty(),
+            modifier = Modifier.align(Alignment.End).testTag("show_all_foods"),
+        ) { Text("전체 음식 보기 (${state.allFoods.size}개)") }
+        if (showCatalog) {
+            FoodCatalogSheet(
+                foodsByCategory = state.foodsByCategory,
+                onSelectFood = actions.onSelectFood,
+                onDismiss = { showCatalog = false },
+            )
+        }
 
         if (state.suggestions.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
@@ -368,9 +382,14 @@ private fun FoodEntrySection(state: MealInputUiState, actions: MealInputActions)
 }
 
 @Composable
-private fun FoodSuggestionRow(food: Food, onClick: () -> Unit) {
+internal fun FoodSuggestionRow(
+    food: Food,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    showCategory: Boolean = true,
+) {
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -378,7 +397,9 @@ private fun FoodSuggestionRow(food: Food, onClick: () -> Unit) {
     ) {
         Column(Modifier.weight(1f)) {
             Text(food.displayName, style = MaterialTheme.typography.bodyLarge)
-            Text(food.category, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (showCategory) {
+                Text(food.category, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
         Text(
             "100g ${NutritionFormat.kcal(food.kcal)}",
@@ -419,7 +440,7 @@ private fun AddedItemsSection(state: MealInputUiState, onRemoveItem: (Long) -> U
 // ---------- 공용 ----------
 
 @Composable
-private fun SectionCard(title: String, content: @Composable () -> Unit) {
+private fun SectionCard(title: String, content: @Composable ColumnScope.() -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),

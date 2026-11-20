@@ -38,6 +38,14 @@ class MealInputViewModel(
 
     private var searchJob: Job? = null
 
+    init {
+        // 전체 음식 보기 목록용
+        viewModelScope.launch {
+            val foods = foodRepository.getAll()
+            _state.update { it.withAllFoods(foods) }
+        }
+    }
+
     fun onDateChange(date: LocalDate) = _state.update { it.withDate(date) }
     fun onTimeChange(time: LocalTime) = _state.update { it.withTime(time) }
     fun onMealTypeChange(type: MealType) = _state.update { it.withMealType(type) }
@@ -69,7 +77,7 @@ class MealInputViewModel(
             return
         }
         _events.trySend(MealInputEvent.Saved(draft))
-        _state.value = MealInputUiState.initial(now())
+        _state.update { MealInputUiState.initial(now()).withAllFoods(it.allFoods) }
     }
 
     companion object {

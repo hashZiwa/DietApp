@@ -100,6 +100,19 @@ class MealInputUiStateTest {
     }
 
     @Test
+    fun `전체 음식은 분류별로 묶이고, 분류는 처음 나온 순서, 음식은 id 순이다`() {
+        val soup = Food(21, "미역국_소고기", "국", 13.0, 0.82, 1.86, 0.26, "", "")
+        val brown = Food(2, "현미밥", "밥", 172.0, 38.9, 3.1, 0.47, "", "")
+        val s = initial.withAllFoods(listOf(soup, rice, stew, brown))
+
+        assertEquals(
+            listOf("밥" to listOf(1, 2), "국" to listOf(21), "찌개" to listOf(34)),
+            s.foodsByCategory.map { (category, foods) -> category to foods.map { it.id } },
+        )
+        assertTrue(initial.foodsByCategory.isEmpty())
+    }
+
+    @Test
     fun `영양 값은 표시할 때만 반올림한다`() {
         assertEquals("1,235 kcal", NutritionFormat.kcal(1234.6))
         assertEquals("12.3g", NutritionFormat.grams(12.345))
