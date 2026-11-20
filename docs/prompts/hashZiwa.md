@@ -437,3 +437,13 @@
 - 원격 docs 브랜치 4개를 확인함. `docs/readme`(PR #1), `docs/team-member`(PR #2), `docs/readme-log-rules`(PR #5)는 `main`과 `test`에 모두 들어가 있어서 원격과 로컬에서 삭제함
 - `docs/prompt-log`는 로그 전용 장기 브랜치라 남김
 - 로그 번호가 세션끼리 겹치는 일이 반복돼서, 다른 세션에는 "파일의 마지막 번호 + 1"로 번호를 정하라고 안내함
+
+## 39. 2026-11-21 · Claude Code · 안 쓰는 로컬 브랜치 정리
+
+**프롬프트**
+> 로컬에 있는 브랜치도 안 쓰는 거 정리해줘. 백업 같은 거.
+
+**결과 / 메모**
+- `backup/food-db-mixed`는 개발 커밋과 로그 커밋이 섞여 있던 시절의 백업임. 개발 내용은 `feature/food-db`에, 로그 13~14번은 `docs/prompt-log`에 모두 옮겨져 있는 것을 확인함. 남은 차이는 이미 폐지된 README 규칙 한 줄뿐이라 삭제함
+- `feature/food-db`, `feature/meal-input`, `feature/app-tabs`는 아직 `test`에 merge되지 않은 진행 중인 작업이라 남김 (food-db ⊂ meal-input ⊂ app-tabs 순서로 서로 포함)
+- 로컬 `main`과 `test`가 원격보다 뒤처져 있어서 최신으로 맞춤
