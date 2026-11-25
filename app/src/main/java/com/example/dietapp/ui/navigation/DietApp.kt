@@ -33,7 +33,7 @@ import com.example.dietapp.ui.home.HomeScreen
  */
 private val homeFeatures = listOf(
     HomeFeature(tab = AppTab.INPUT, description = "먹은 음식과 섭취량 기록하기"),
-    HomeFeature(tab = AppTab.MEALS, description = "기록한 식사를 날짜별로 보기", inDevelopment = true),
+    HomeFeature(tab = AppTab.MEALS, description = "기록한 식사를 날짜별로 보기", inDevelopment = false),
     HomeFeature(tab = AppTab.ANALYSIS, description = "최근 1달 영양 균형 분석하기", inDevelopment = true),
 )
 
@@ -71,10 +71,12 @@ private fun PressBackTwiceToExit() {
  * 탭 화면에서 뒤로 가기를 누르면 입장 화면으로 돌아온다.
  *
  * @param mealInputContent 식사 입력 탭 내용. 받은 Modifier(탭 바 여백)를 그대로 적용해야 한다.
+ * @param mealListContent 식사 목록 탭 내용.
  */
 @Composable
 fun DietApp(
     mealInputContent: @Composable (Modifier) -> Unit,
+    mealListContent: @Composable (Modifier) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // null이면 입장 화면, 아니면 그 탭이 선택된 탭 화면.
@@ -120,17 +122,7 @@ fun DietApp(
             when (currentTab) {
                 AppTab.INPUT -> mealInputContent(contentModifier)
 
-                // TODO(@miichakamil-hash): 식사 목록 화면이 완성되면 여기에 연결한다.
-                AppTab.MEALS -> UnderDevelopmentScreen(
-                    title = AppTab.MEALS.label,
-                    iconRes = AppTab.MEALS.iconRes,
-                    plannedFeatures = listOf(
-                        "식사 사진과 날짜 목록",
-                        "식사 상세 내용과 영양소·열량",
-                        "날짜별 열량과 끼니 수 요약",
-                    ),
-                    modifier = contentModifier,
-                )
+                AppTab.MEALS -> mealListContent(contentModifier)
 
                 // TODO(@miichakamil-hash): 식사 분석 화면이 완성되면 여기에 연결한다.
                 AppTab.ANALYSIS -> UnderDevelopmentScreen(

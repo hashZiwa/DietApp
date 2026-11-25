@@ -6,16 +6,23 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import com.example.dietapp.ui.components.NutritionFormat
+import androidx.lifecycle.lifecycleScope
 import com.example.dietapp.ui.input.MealInputRoute
 import com.example.dietapp.ui.input.MealInputViewModel
+import com.example.dietapp.ui.meals.MealListRoute
+import com.example.dietapp.ui.meals.MealListViewModel
 import com.example.dietapp.ui.navigation.DietApp
 import com.example.dietapp.ui.theme.DietAppTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
     private val mealInputViewModel: MealInputViewModel by viewModels {
         MealInputViewModel.factory((application as DietApplication).container.foodRepository)
+    }
+
+    private val mealListViewModel: MealListViewModel by viewModels {
+        MealListViewModel.factory((application as DietApplication).container.mealRepository)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,13 +35,22 @@ class MainActivity : ComponentActivity() {
                         MealInputRoute(
                             viewModel = mealInputViewModel,
                             onSaved = { draft ->
-                                // TODO: 식사 저장소(Room)가 생기면 여기서 저장한다. 지금은 입력 결과만 확인한다.
-                                Toast.makeText(
-                                    this,
-                                    "${draft.mealType.label} · 음식 ${draft.items.size}개 · ${NutritionFormat.kcal(draft.totalNutrition.kcal)} (저장 기능 준비 중)",
-                                    Toast.LENGTH_LONG,
-                                ).show()
+                                lifecycleScope.launch {
+                                    val container = (application as DietApplication).container
+                                    container.mealRepository.addMealDraft(draft)
+                                    Toast.makeText(
+                                        this@MainActivity,
+                                        "${draft.mealType.label} 기록이 저장되었습니다!",
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                }
                             },
+                            modifier = contentModifier,
+                        )
+                    },
+                    mealListContent = { contentModifier ->
+                        MealListRoute(
+                            viewModel = mealListViewModel,
                             modifier = contentModifier,
                         )
                     },
