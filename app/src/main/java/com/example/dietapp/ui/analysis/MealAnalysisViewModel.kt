@@ -7,29 +7,31 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.dietapp.data.meal.MealRepository
 import com.example.dietapp.domain.analysis.MealAnalysisCalculator
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
 
 class MealAnalysisViewModel(
-    private val mealRepository: MealRepository,
-    private val todayProvider: () -> LocalDate = LocalDate::now,
+    mealRepository: MealRepository,
+    todayProvider: () -> LocalDate = LocalDate::now,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(MealAnalysisUiState())
-    val state: StateFlow<MealAnalysisUiState> = _state.asStateFlow()
-
-    init {
-        viewModelScope.launch {
-            mealRepository.getAllMeals().collect { meals ->
-                val result = MealAnalysisCalculator.calculate(meals, todayProvider())
-                _state.update { it.copy(isLoading = false, result = result) }
-            }
+    /**
+     * [MealRepository.getAllMeals] Flow를 비동기로 받아
+     * 코루틴 [viewModelScope] 안에서 계산 결과를 실시간 변환([map])하고 [stateIn]으로 UI 상태를 갱신한다.
+     */
+    val state: StateFlow<MealAnalysisUiState> = mealRepository.getAllMeals()
+        .map { meals ->
+            val result = MealAnalysisCalculator.calculate(meals, todayProvider())
+            MealAnalysisUiState(isLoading = false, result = result)
         }
-    }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = MealAnalysisUiState(isLoading = true),
+        )
 
     companion object {
         fun factory(mealRepository: MealRepository): ViewModelProvider.Factory = viewModelFactory {
