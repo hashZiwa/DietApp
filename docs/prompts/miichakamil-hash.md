@@ -35,3 +35,13 @@
 - `MealAnalysisUiState`, `MealAnalysisViewModel`, `MealAnalysisScreen` 구현 (기간별 총 열량 카드, 최근 1달 끼니 종류별 영양소 비교 카드, 빈 상태 뷰)
 - `DietApp.kt` 식사 분석 탭 연결 및 `MainActivity.kt` `MealAnalysisViewModel` 주입
 - `MealAnalysisCalculatorTest` 단위 테스트 4개 및 `MealAnalysisUiTest` Compose UI 테스트 작성 완료 (전체 51개 단위 테스트 통과)
+
+## 3. 2026-11-27 · Android Studio AI Agent · 코루틴 및 Flow 기반 식사 조회/분석 실시간 상태 갱신 리팩토링
+
+**프롬프트**
+> kotlin 코루틴을 저장된 식사 조회와 화면 상태 갱신에 실제로 사용해줘. Android ViewModel을 쓰는 프로젝트라면 viewModelScope를 사용하고, 저장소가 Flow를 제공하면 새 식사 기록이 목록과 분석에 반영되도록 연결해줘.
+
+**결과 / 메모**
+- `MealListViewModel` 및 `MealAnalysisViewModel`에서 `viewModelScope`와 `SharingStarted.WhileSubscribed(5000)` 기반 `stateIn` / `combine` / `map` 리액티브 코루틴 파이프라인 리팩토링
+- `MealRepository`의 `getAllMeals()` `Flow` 스트림 변화 발생 시, 목록 화면과 분석 화면이 실시간으로 동시에 갱신되도록 보장
+- `MainActivity`에서 `lifecycleScope.launch`를 활용한 식사 저장 기능 검증
