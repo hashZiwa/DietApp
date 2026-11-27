@@ -45,3 +45,20 @@
 - `MealListViewModel` 및 `MealAnalysisViewModel`에서 `viewModelScope`와 `SharingStarted.WhileSubscribed(5000)` 기반 `stateIn` / `combine` / `map` 리액티브 코루틴 파이프라인 리팩토링
 - `MealRepository`의 `getAllMeals()` `Flow` 스트림 변화 발생 시, 목록 화면과 분석 화면이 실시간으로 동시에 갱신되도록 보장
 - `MainActivity`에서 `lifecycleScope.launch`를 활용한 식사 저장 기능 검증
+
+## 4. 2026-11-27 · Android Studio AI Agent · 단위 테스트 및 UI 테스트 검증
+
+**프롬프트**
+> 단위 테스트로 날짜별 총열량·끼니 수, 섭취량 환산, 최근 1달 집계 경계, 끼니 종류별 영양소 합계를 확인해줘. UI 테스트로 목록에서 상세로 이동하는 흐름, 분석 탭에서 집계 결과를 보는 흐름, 기록이 없을 때의 화면을 확인해줘.
+
+**결과 / 메모**
+- 단위 테스트 검증 항목 확정:
+  - 날짜별 총열량 및 끼니 수, 그룹화 및 최신순 정렬 (`MealRecordTest.kt`)
+  - 섭취량 환산 공식 (100g당 기준, 실제 섭취량 기준, null '정보 없음' 처리)
+  - 최근 1달 (오늘 포함 30일) 집계 경계 및 30일 초과 데이터 제외 (`MealAnalysisCalculatorTest.kt`)
+  - 조식·중식·석식·간식/음료 끼니 종류별 열량 및 탄·단·지 합계 계산
+- Compose UI 테스트 검증 항목 확정:
+  - 목록 카드 클릭 ➔ 상세 화면 이동 ➔ 영양 정보 및 뒤로 가기 (`MealListUiTest.kt`)
+  - 식사 기록 비어있을 때 빈 화면 렌더링 (`MealListUiTest.kt`)
+  - 분석 탭 기간별 총 열량 카드, 집계 범위, 끼니별 카카오/열량 카드 렌더링 (`MealAnalysisUiTest.kt`)
+  - 식사 기록 없을 때 분석 탭 빈 화면 렌더링 (`MealAnalysisUiTest.kt`)
