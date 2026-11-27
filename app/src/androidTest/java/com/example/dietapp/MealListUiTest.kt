@@ -89,4 +89,24 @@ class MealListUiTest {
         // 5. 뒤로 가기 버튼 확인
         composeTestRule.onNodeWithTag("btn_back").assertIsDisplayed()
     }
+
+    @Test
+    fun mealListScreen_displaysEmptyStateWhenNoMeals() {
+        composeTestRule.setContent {
+            DietAppTheme {
+                MealListScreen(
+                    state = MealListUiState(
+                        isLoading = false,
+                        meals = emptyList(),
+                        selectedMealId = null,
+                    ),
+                    onMealClick = {},
+                    onDismissDetail = {},
+                )
+            }
+        }
+
+        // 식사 기록이 없을 때 빈 화면 안내 문구 노출 확인
+        composeTestRule.onNodeWithText("기록된 식사가 없습니다").assertIsDisplayed()
+    }
 }
