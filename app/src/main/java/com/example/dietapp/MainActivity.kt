@@ -7,6 +7,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.lifecycle.lifecycleScope
+import com.example.dietapp.ui.analysis.MealAnalysisRoute
+import com.example.dietapp.ui.analysis.MealAnalysisViewModel
 import com.example.dietapp.ui.input.MealInputRoute
 import com.example.dietapp.ui.input.MealInputViewModel
 import com.example.dietapp.ui.meals.MealListRoute
@@ -23,6 +25,10 @@ class MainActivity : ComponentActivity() {
 
     private val mealListViewModel: MealListViewModel by viewModels {
         MealListViewModel.factory((application as DietApplication).container.mealRepository)
+    }
+
+    private val mealAnalysisViewModel: MealAnalysisViewModel by viewModels {
+        MealAnalysisViewModel.factory((application as DietApplication).container.mealRepository)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,6 +57,12 @@ class MainActivity : ComponentActivity() {
                     mealListContent = { contentModifier ->
                         MealListRoute(
                             viewModel = mealListViewModel,
+                            modifier = contentModifier,
+                        )
+                    },
+                    mealAnalysisContent = { contentModifier ->
+                        MealAnalysisRoute(
+                            viewModel = mealAnalysisViewModel,
                             modifier = contentModifier,
                         )
                     },
