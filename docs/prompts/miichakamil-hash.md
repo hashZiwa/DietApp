@@ -23,3 +23,15 @@
 - 음식별 섭취량, 계산 기준, 영양 성분 및 '정보 없음' 구별 표시가 적용된 `MealDetailScreen` 구현
 - `DietApp.kt` 탭 연결 및 `MainActivity.kt` 식사 입력 연동
 - 로직 및 UI 검증을 위한 단위 테스트(`MealRecordTest`) 4개 및 Compose UI 테스트(`MealListUiTest`) 작성 완료
+
+## 2. 2026-11-27 · Android Studio AI Agent · 식사 분석하기 (기간별 칼로리 및 끼니별 영양소 분석) 구현
+
+**프롬프트**
+> 분석 화면에서는 최근 1달, 최근 1주일, 최근 하루 동안 기록한 식사의 총 열량을 kcal단위로 보여주고, 집계 시작일과 종료일을 함께 표시해줘. 기간 기준은 오늘을 포함한 최근 30일을 사용하고, 같은 기간의 기록을 조식, 중식, 석식, 간식 및 음료로 묶어 각 종류의 열량과 탄수화물 단백질 지방 합계를 비교할 수 있게 해줘. 기록이 없는 기간은 빈상태를 표시해줘.
+
+**결과 / 메모**
+- `PeriodSummary`, `MealTypeAnalysis`, `MealAnalysisResult` 분석 데이터 모델 생성
+- `MealAnalysisCalculator` 도메인 로직 구현 (오늘 포함 1일, 7일, 30일 기간계산, 시작일~종료일, 끼니별 열량 및 탄·단·지 합계 계산)
+- `MealAnalysisUiState`, `MealAnalysisViewModel`, `MealAnalysisScreen` 구현 (기간별 총 열량 카드, 최근 1달 끼니 종류별 영양소 비교 카드, 빈 상태 뷰)
+- `DietApp.kt` 식사 분석 탭 연결 및 `MainActivity.kt` `MealAnalysisViewModel` 주입
+- `MealAnalysisCalculatorTest` 단위 테스트 4개 및 `MealAnalysisUiTest` Compose UI 테스트 작성 완료 (전체 51개 단위 테스트 통과)
