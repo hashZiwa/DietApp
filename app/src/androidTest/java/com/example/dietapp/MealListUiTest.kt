@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.espresso.Espresso
 import com.example.dietapp.domain.model.MealItemRecord
 import com.example.dietapp.domain.model.MealRecord
 import com.example.dietapp.domain.model.MealType
@@ -81,6 +82,32 @@ class MealListUiTest {
 
         // 4. 뒤로 가기 버튼을 누르면 목록으로 돌아온다
         composeTestRule.onNodeWithTag("btn_back").assertIsDisplayed().performClick()
+        composeTestRule.onNodeWithTag("meal_list_screen").assertIsDisplayed()
+    }
+
+    @Test
+    fun mealDetail_systemBack_returnsToMealList() {
+        val meal = MealRecord(
+            id = "back_meal",
+            eatenAt = LocalDateTime.of(2026, 11, 28, 12, 0),
+            mealType = MealType.LUNCH,
+            items = listOf(MealItemRecord(name = "쌀밥", grams = 210.0, kcalPerBasis = 166.0)),
+        )
+        var selectedMealId by mutableStateOf<String?>("back_meal")
+
+        composeTestRule.setContent {
+            DietAppTheme {
+                MealListScreen(
+                    state = MealListUiState(isLoading = false, meals = listOf(meal), selectedMealId = selectedMealId),
+                    onMealClick = { selectedMealId = it },
+                    onDismissDetail = { selectedMealId = null },
+                )
+            }
+        }
+        composeTestRule.onNodeWithTag("meal_detail_screen").assertIsDisplayed()
+
+        // 기기 뒤로 가기 → 앱이 닫히거나 메인으로 가지 않고 식사 목록으로 돌아온다
+        Espresso.pressBack()
         composeTestRule.onNodeWithTag("meal_list_screen").assertIsDisplayed()
     }
 
