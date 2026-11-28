@@ -1,7 +1,12 @@
 package com.example.dietapp
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -42,7 +47,8 @@ class MealListUiTest {
             ),
         )
 
-        var selectedMealId: String? = null
+        // 화면은 한 번만 띄우고, 선택 상태는 Compose 상태로 들고 있어 클릭하면 바로 상세로 바뀐다.
+        var selectedMealId by mutableStateOf<String?>(null)
 
         composeTestRule.setContent {
             DietAppTheme {
@@ -63,31 +69,19 @@ class MealListUiTest {
         composeTestRule.onNodeWithText("김치찌개").assertIsDisplayed()
         composeTestRule.onNodeWithText("중식").assertIsDisplayed()
 
-        // 2. 식사 카드를 클릭
+        // 2. 식사 카드를 클릭하면 상세 화면으로 바뀐다
         composeTestRule.onNodeWithTag("meal_card_test_meal_1").performClick()
+        composeTestRule.waitForIdle()
 
-        // 3. UI 재구성하여 상세 화면 노출
-        composeTestRule.setContent {
-            DietAppTheme {
-                MealListScreen(
-                    state = MealListUiState(
-                        isLoading = false,
-                        meals = listOf(sampleMeal),
-                        selectedMealId = "test_meal_1",
-                    ),
-                    onMealClick = { selectedMealId = it },
-                    onDismissDetail = { selectedMealId = null },
-                )
-            }
-        }
-
-        // 4. 상세 화면 및 영양소 누락 항목('정보 없음') 표시 확인
+        // 3. 상세 화면 및 영양소 누락 항목('정보 없음') 표시 확인
+        //    '정보 없음'은 합계와 음식 항목 양쪽에 나올 수 있어 첫 번째 노드로 확인한다.
         composeTestRule.onNodeWithTag("meal_detail_screen").assertIsDisplayed()
         composeTestRule.onNodeWithText("100g당 기준").assertIsDisplayed()
-        composeTestRule.onNodeWithText("정보 없음").assertIsDisplayed()
+        composeTestRule.onAllNodesWithText("정보 없음").onFirst().assertIsDisplayed()
 
-        // 5. 뒤로 가기 버튼 확인
-        composeTestRule.onNodeWithTag("btn_back").assertIsDisplayed()
+        // 4. 뒤로 가기 버튼을 누르면 목록으로 돌아온다
+        composeTestRule.onNodeWithTag("btn_back").assertIsDisplayed().performClick()
+        composeTestRule.onNodeWithTag("meal_list_screen").assertIsDisplayed()
     }
 
     @Test
