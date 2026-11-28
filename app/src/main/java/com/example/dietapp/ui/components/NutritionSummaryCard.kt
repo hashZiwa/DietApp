@@ -93,11 +93,12 @@ private fun MacroDotText(label: String, grams: Double, color: Color) {
     }
 }
 
+/** 탄·단·지가 3대 영양소 열량(4·4·9 kcal/g)에서 차지하는 비율 막대. 섭취량이 0이면 빈 막대. */
 @Composable
-private fun MacroRatioBar(nutrition: Nutrition) {
+fun MacroRatioBar(nutrition: Nutrition, modifier: Modifier = Modifier) {
     val (c, p, f) = nutrition.macroEnergyRatio
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .height(10.dp)
             .clip(RoundedCornerShape(5.dp))

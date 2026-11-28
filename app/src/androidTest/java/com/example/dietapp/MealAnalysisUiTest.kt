@@ -74,6 +74,9 @@ class MealAnalysisUiTest {
         composeTestRule
             .onNode(hasText("550 kcal") and hasAnyAncestor(hasTestTag("meal_type_card_lunch")))
             .assertIsDisplayed()
+
+        // 4. 끼니 카드 안에 탄·단·지 비율 게이지가 보인다
+        composeTestRule.onNodeWithTag("macro_bar_lunch").assertIsDisplayed()
     }
 
     @Test
