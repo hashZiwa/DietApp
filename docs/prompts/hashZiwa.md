@@ -459,3 +459,19 @@
 - 단위 테스트 51개는 모두 통과. UI 테스트는 팀원 것 2개가 휴대폰에서 실패함 (한 테스트에서 `setContent`를 두 번 호출, "550 kcal" 텍스트가 4곳에 있어 하나로 특정되지 않음). 앱 버그가 아니라 테스트 코드 문제
 - 식사 기록이 메모리에만 저장되어 앱을 다시 켜면 사라지고, 샘플 식사 4개가 항상 들어가는 점을 확인함
 - 팀원 담당 파일이라 직접 고치지 않음
+
+## 41. 2026-11-28 · Claude Code · 팀원 코드의 UI 테스트 실패·기록 미저장 문제 직접 수정
+
+**프롬프트**
+> 그냥 우리가 수정하자. 1번 2번 문제부터 해결해줘.
+>
+> (작업 중) pr 올리지 마
+
+**결과 / 메모**
+- 브랜치 `fix/meal-storage-tests`(최신 `test`에서 시작)에서 작업하고 커밋 `59d7ec4`로 push함
+- UI 테스트 수정: `MealListUiTest`는 `setContent`를 한 번만 호출하고 선택 상태를 `mutableStateOf`로 관리, `MealAnalysisUiTest`는 "550 kcal"을 중식 카드 안에서만 찾도록 범위를 좁힘
+- 식사 기록 영구 저장: Room(`meals`, `meal_items` 표)과 `RoomMealRepository`를 추가하고 `AppContainer`가 이를 쓰도록 바꿈. 화면·ViewModel 코드는 그대로. 저장할 때 사진을 앱 내부(`files/meal_photos`)로 복사함
+- 예시 식사 4개(식약처 데이터가 아닌 값) 제거. `InMemoryMealRepository`는 테스트·미리보기용으로 남김
+- 테스트 추가: `MealEntityMapperTest`(단위 5개), `RoomMealRepositoryTest`(기기 5개). 단위 56개, 기기 14개 모두 통과
+- 휴대폰에서 쌀밥 210g 입력 → 목록 349 kcal → 앱 강제 종료 후 다시 켜도 기록이 남는 것을 확인함. 사진 복사는 기기에서 직접 확인하지 못함
+- "pr 올리지 마" 요청이 도착하기 전에 PR #8이 이미 만들어져 바로 닫음. 브랜치는 남겨 둠
