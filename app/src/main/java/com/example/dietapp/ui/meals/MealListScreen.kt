@@ -1,5 +1,6 @@
 package com.example.dietapp.ui.meals
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,6 +67,9 @@ fun MealListScreen(
     modifier: Modifier = Modifier,
 ) {
     val selectedMeal = state.selectedMeal
+    // 상세 화면에서 기기 뒤로 가기를 누르면 메인 화면이 아니라 식사 목록으로 돌아간다.
+    // (DietApp의 BackHandler보다 나중에 등록되어 먼저 처리된다)
+    BackHandler(enabled = selectedMeal != null, onBack = onDismissDetail)
     if (selectedMeal != null) {
         MealDetailScreen(
             meal = selectedMeal,

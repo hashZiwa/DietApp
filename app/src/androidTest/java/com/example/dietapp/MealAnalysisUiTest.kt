@@ -1,6 +1,9 @@
 package com.example.dietapp
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -67,7 +70,13 @@ class MealAnalysisUiTest {
 
         // 3. 최근 1달 끼니 종류별 카드(중식) 표시 확인
         composeTestRule.onNodeWithTag("meal_type_card_lunch").assertIsDisplayed()
-        composeTestRule.onNodeWithText("550 kcal").assertIsDisplayed()
+        //    '550 kcal'은 기간별 카드에도 나오므로, 중식 카드 안의 글자로 범위를 좁힌다.
+        composeTestRule
+            .onNode(hasText("550 kcal") and hasAnyAncestor(hasTestTag("meal_type_card_lunch")))
+            .assertIsDisplayed()
+
+        // 4. 끼니 카드 안에 탄·단·지 비율 게이지가 보인다
+        composeTestRule.onNodeWithTag("macro_bar_lunch").assertIsDisplayed()
     }
 
     @Test

@@ -1,8 +1,6 @@
 package com.example.dietapp.ui.meals
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -28,7 +25,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -36,10 +32,9 @@ import androidx.compose.ui.unit.dp
 import com.example.dietapp.R
 import com.example.dietapp.domain.model.MealItemRecord
 import com.example.dietapp.domain.model.MealRecord
+import com.example.dietapp.domain.Nutrition
 import com.example.dietapp.ui.components.NutritionFormat
-import com.example.dietapp.ui.theme.CarbsColor
-import com.example.dietapp.ui.theme.FatColor
-import com.example.dietapp.ui.theme.ProteinColor
+import com.example.dietapp.ui.components.NutritionSummaryCard
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -111,11 +106,13 @@ private fun MealHeaderCard(meal: MealRecord) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Column {
+            Column(Modifier.weight(1f)) {
                 Text(
                     text = meal.eatenAt.format(DATE_FORMATTER),
                     style = MaterialTheme.typography.titleSmall,
@@ -145,56 +142,22 @@ private fun MealHeaderCard(meal: MealRecord) {
     }
 }
 
+/**
+ * 식사 합계 영양소. 입력 화면의 "이번 식사 영양 합계"와 같은 카드를 써서
+ * 탄·단·지가 열량에서 차지하는 비율을 게이지로 보여준다.
+ */
 @Composable
 private fun MealTotalSummaryCard(meal: MealRecord) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Text(
-                "식사 합계 영양소",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-            )
-            Spacer(Modifier.height(4.dp))
-            val kcalText = meal.totalKcal?.let { NutritionFormat.kcal(it) } ?: "정보 없음"
-            Text(
-                kcalText,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.testTag("detail_total_kcal"),
-            )
-
-            Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                MacroSummaryItem("탄수화물", meal.totalCarbs, CarbsColor)
-                MacroSummaryItem("단백질", meal.totalProtein, ProteinColor)
-                MacroSummaryItem("지방", meal.totalFat, FatColor)
-            }
-        }
-    }
-}
-
-@Composable
-private fun MacroSummaryItem(label: String, valueGrams: Double?, color: androidx.compose.ui.graphics.Color) {
-    Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(8.dp).clip(RoundedCornerShape(4.dp)).background(color))
-            Spacer(Modifier.width(6.dp))
-            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
-        }
-        val text = valueGrams?.let { NutritionFormat.grams(it) } ?: "정보 없음"
-        Text(
-            text,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-        )
-    }
+    NutritionSummaryCard(
+        title = "식사 합계 영양소",
+        nutrition = Nutrition(
+            kcal = meal.totalKcal ?: 0.0,
+            carbs = meal.totalCarbs ?: 0.0,
+            protein = meal.totalProtein ?: 0.0,
+            fat = meal.totalFat ?: 0.0,
+        ),
+        testTagPrefix = "detail_total",
+    )
 }
 
 @Composable

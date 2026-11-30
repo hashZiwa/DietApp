@@ -41,6 +41,8 @@ import com.example.dietapp.R
 import com.example.dietapp.domain.analysis.MealAnalysisResult
 import com.example.dietapp.domain.analysis.MealTypeAnalysis
 import com.example.dietapp.domain.analysis.PeriodSummary
+import com.example.dietapp.domain.Nutrition
+import com.example.dietapp.ui.components.MacroRatioBar
 import com.example.dietapp.ui.components.NutritionFormat
 import com.example.dietapp.ui.theme.CarbsColor
 import com.example.dietapp.ui.theme.FatColor
@@ -234,6 +236,19 @@ private fun MealTypeAnalysisCard(analysis: MealTypeAnalysis) {
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
+
+            Spacer(Modifier.height(12.dp))
+
+            // 탄·단·지 열량 비율 게이지 (입력·상세 화면의 합계 카드와 같은 막대)
+            MacroRatioBar(
+                nutrition = Nutrition(
+                    kcal = analysis.totalKcal,
+                    carbs = analysis.totalCarbs,
+                    protein = analysis.totalProtein,
+                    fat = analysis.totalFat,
+                ),
+                modifier = Modifier.testTag("macro_bar_${analysis.mealType.name.lowercase()}"),
+            )
 
             Spacer(Modifier.height(12.dp))
 
