@@ -8,6 +8,12 @@
 |:---:|:---:|:---:|:---:|:---:|
 | <img src="docs/images/home.png" width="160"> | <img src="docs/images/input.png" width="160"> | <img src="docs/images/list.png" width="160"> | <img src="docs/images/detail.png" width="160"> | <img src="docs/images/analysis.png" width="160"> |
 
+### 🎬 시연 영상
+
+**YouTube:** _(준비 중 — 업로드 후 링크 추가)_
+
+모든 기능의 동작과 단위·UI 테스트 실행 결과를 담았습니다.
+
 ---
 
 ## 앱 소개
