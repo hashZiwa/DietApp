@@ -3,7 +3,9 @@ package com.example.dietapp.ui.input
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -56,63 +58,70 @@ fun FoodCatalogSheet(
         sheetState = sheetState,
         modifier = Modifier.testTag("food_catalog_sheet"),
     ) {
-        Text(
-            "입력할 수 있는 음식 ${totalCount}개",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 20.dp),
-        )
-        Text(
-            "음식을 누르면 선택돼요. 영양 정보는 100g 기준이에요.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
-        )
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            item {
-                FilterChip(selected = category == null, onClick = { category = null }, label = { Text("전체") })
-            }
-            items(foodsByCategory, key = { it.first }) { (name, foods) ->
-                FilterChip(
-                    selected = category == name,
-                    onClick = { category = name },
-                    label = { Text("$name ${foods.size}") },
-                    modifier = Modifier.testTag("catalog_category_$name"),
-                )
-            }
-        }
-        HorizontalDivider()
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxWidth().navigationBarsPadding().testTag("food_catalog_list"),
-        ) {
-            shown.forEach { (name, foods) ->
-                stickyHeader(key = "header_$name") {
-                    Text(
-                        "$name · ${foods.size}개",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                            .padding(horizontal = 20.dp, vertical = 8.dp),
+        // 분류마다 음식 수가 달라도 시트 높이가 바뀌지 않도록 화면의 60%로 고정하고, 목록은 그 안에서 스크롤한다.
+        Column(Modifier.fillMaxWidth().fillMaxHeight(CATALOG_HEIGHT_FRACTION)) {
+            Text(
+                "입력할 수 있는 음식 ${totalCount}개",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 20.dp),
+            )
+            Text(
+                "음식을 누르면 선택돼요. 영양 정보는 100g 기준이에요.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+            )
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                item {
+                    FilterChip(selected = category == null, onClick = { category = null }, label = { Text("전체") })
+                }
+                items(foodsByCategory, key = { it.first }) { (name, foods) ->
+                    FilterChip(
+                        selected = category == name,
+                        onClick = { category = name },
+                        label = { Text("$name ${foods.size}") },
+                        modifier = Modifier.testTag("catalog_category_$name"),
                     )
                 }
-                items(foods, key = { it.id }) { food ->
-                    FoodSuggestionRow(
-                        food = food,
-                        onClick = {
-                            onSelectFood(food)
-                            scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
-                        },
-                        modifier = Modifier.testTag("catalog_food_${food.id}"),
-                        showCategory = false, // 분류 제목 아래에 있으므로 반복하지 않는다.
-                    )
+            }
+            HorizontalDivider()
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxWidth().weight(1f).navigationBarsPadding().testTag("food_catalog_list"),
+            ) {
+                shown.forEach { (name, foods) ->
+                    stickyHeader(key = "header_$name") {
+                        Text(
+                            "$name · ${foods.size}개",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                .padding(horizontal = 20.dp, vertical = 8.dp),
+                        )
+                    }
+                    items(foods, key = { it.id }) { food ->
+                        FoodSuggestionRow(
+                            food = food,
+                            onClick = {
+                                onSelectFood(food)
+                                scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
+                            },
+                            modifier = Modifier.testTag("catalog_food_${food.id}"),
+                            showCategory = false, // 분류 제목 아래에 있으므로 반복하지 않는다.
+                        )
+                    }
                 }
             }
         }
     }
 }
+
+/** 전체 음식 보기 시트가 차지하는 화면 높이 비율 */
+private const val CATALOG_HEIGHT_FRACTION = 0.6f
+
