@@ -10,7 +10,7 @@
 
 ### 🎬 시연 영상
 
-**YouTube:** _(준비 중 — 업로드 후 링크 추가)_
+**YouTube:** https://youtu.be/UDSV8-xDJZA
 
 모든 기능의 동작과 단위·UI 테스트 실행 결과를 담았습니다.
 
