@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -18,11 +19,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.dietapp.data.food.Food
 import com.example.dietapp.data.food.Serving
 import com.example.dietapp.domain.HangulSearch
 import com.example.dietapp.ui.theme.DietAppTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -110,6 +114,23 @@ class MealInputScreenTest {
         }
         composeRule.onNodeWithTag("food_search").assertTextContains("미역국 (소고기)")
         composeRule.onNodeWithTag("grams_input").assertExists()
+    }
+
+    @Test
+    fun 전체_음식_보기_목록을_끝까지_스크롤해도_시트는_움직이지_않는다() {
+        composeRule.setContent {
+            val state = remember { MealInputUiState.initial(LocalDateTime.of(2026, 11, 20, 12, 30)).withAllFoods(listOf(rice)) }
+            DietAppTheme { MealInputScreen(state, MealInputActions()) }
+        }
+        composeRule.onNodeWithTag("show_all_foods").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        val listTop = composeRule.onNodeWithTag("food_catalog_list").getUnclippedBoundsInRoot().top
+
+        // 목록 맨 위에서 아래로 세게 끌어내려도(위로 넘치는 스크롤) 시트가 닫히거나 내려가지 않는다.
+        composeRule.onNodeWithTag("food_catalog_list").performTouchInput { swipeDown(durationMillis = 100) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("food_catalog_sheet").assertIsDisplayed()
+        assertEquals(listTop, composeRule.onNodeWithTag("food_catalog_list").getUnclippedBoundsInRoot().top)
     }
 
     @Test
