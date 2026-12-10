@@ -2,7 +2,7 @@
 
 > 담당: **식사 보여주기** + **식사 분석하기**
 > 사용 도구: Android Studio AI Agent
-> 기록 형식은 [README의 AI 프롬프트 로그](../../README.md#ai-프롬프트-로그-배점-20점)를 따릅니다.
+> 팀원별 주요 프롬프트 목록은 [README의 팀원별 vibe coding 사용 목록](../../README.md#팀원별-vibe-coding-사용-목록)에도 정리되어 있습니다.
 
 ---
 
